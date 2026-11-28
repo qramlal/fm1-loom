@@ -1531,6 +1531,49 @@ Press **HOME** and turn **KNOB 1**. You can also hold **HOME** and turn **SELECT
 
 No. Loom FM-1 is a different firmware by another author, with a similar name. LOOM-8 is this one, by Charles Vestal, and its card on The Firmware Hub says LOOM-8.
 
+## Chords
+
+Orchestr8 can turn the keys of any melodic track into chord buttons. This is CoralFlower's chord playing, by
+FicusFicusov. Choose the track, press **EDIT**, then **SEL**. Under *keys*, set **KEYS** to *chords* with
+**ALGORITHM**. Two more rows appear:
+
+- **CHORD LAYOUT**:
+  - *top lock* (the default) and *top*: the black keys are chord buttons and the white keys are roots.
+  - *side lock* and *side*: the lowest keys are the buttons (major, minor, dim, sus2, sus4, 7, 9) and the rest is
+    a piano of roots.
+  - The *lock* layouts latch a button after you let go. Press it again to release it.
+- **QUANTIZE**:
+  - *basic*: each white key is a step of the scale, and a button plays its own chord type.
+  - *full*: the chord is also bent into the scale, so major on D in C major plays D minor.
+  - *off*: the roots are chromatic.
+
+The Top buttons, from the lowest black key up:
+
+| Keys | Buttons |
+| --- | --- |
+| First three | M6, M7, M9 |
+| Next two | sus2, sus4 |
+| Next three | m6, m7, m9 |
+| Next two | M, m |
+| Highest | **HOLD** |
+
+- With no button held, a root plays a single note.
+- Hold several buttons together to combine them. For example, M + M6 + M9 plays a 6/9 chord.
+- **HOLD** keeps the chord sounding after you lift your hands. Press a new root to replace it, or press **HOLD**
+  again to stop it.
+
+The key and scale are the conductor's (COND's key and scale), so the chords and the tracks that follow the conductor
+agree. **OCT-** and **OCT+** move the chords too. They sound an octave below the keys' printed pitch, as in
+CoralFlower.
+
+The screen shows the chord's name (for example *CHORD Dm7*), and the buttons in effect light up. Recording works as
+it does for notes:
+- While playing with **REC** on, the chord's notes go into the steps.
+- In step record, the keys you hold together write one step, up to four notes.
+- With a step held and **SEQ** tapped, the chord becomes what the next step press writes.
+
+The setting is saved per track with the project. A kit track always plays its sounds.
+
 ## Troubleshooting
 
 To put the FM-1 in update mode, hold **REC** while you switch it on. If you installed m-bootloader with the web installer, the installer can reach the FM-1 in this mode, and you can hold **PLAY** instead to open m-bootloader's recovery menu. Without m-bootloader, **REC** starts the chip's own update mode, which only the rescue below can reach.

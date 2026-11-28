@@ -45,6 +45,7 @@ print('app_end = ""')
 if model == "elite":                            # the package identity is 20 characters at most: "SMK-37 Elite_" leaves 7
     print('id_prefix = "FM-1_1"')               # digits, so one prefix digit (dev SMK-37 Elite_100, release _1XXYYZZ)
 print("ble_central = false")
+print("bt_audio = false")                      # (room in SRAM for the chords, app/chords.c: the user, 2026-12-06)
 if not os.environ.get("FM1B_MODEL") and not setting("model"):
     print('model = "pro"')
 print("gen = [" + ", ".join(f'"{s}"' for s in steps) + "]")

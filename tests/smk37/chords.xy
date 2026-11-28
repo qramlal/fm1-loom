@@ -1,0 +1,148 @@
+# Orchestr8's chords, on the SMK-37 (the keybed's middle 27 keys as the FM-1's on a chord track: ui.c smk_kfm1) (app/chords.c, CoralFlower's cf_chord): a melodic track's KEYS set to chords on EDIT's SEL
+# list; Top: the black keys are chord buttons (1 3 5 M6 M7 M9 | 8 10 sus2 sus4 | 13 15 17 m6 m7 m9 | 20 22 M m |
+# 25 HOLD), the white keys roots in the conductor's key (C major), an octave under the keys (CoralFlower's). Then
+# Top Lock, HOLD, step record writing a chord on one step, the setting kept over a restart, and back to notes.
+wait 200
+projnew
+wait 200
+spin ALGO 2
+expect trk 3
+tap EDIT
+expect page Engine
+# EDIT's list: KEYS notes -> chords; the layout and quantize rows appear
+tap SEL
+wait 100
+rowval KEYS = notes
+norow CHORD LAYOUT
+row KEYS
+turn ALGO 1
+wait 50
+rowval KEYS = chords
+rowval CHORD LAYOUT = top lock
+rowval QUANTIZE = basic
+row CHORD LAYOUT
+turn ALGO 1
+wait 50
+rowval CHORD LAYOUT = top
+shot chords_list.png
+tap HOME
+wait 100
+expect dirty 1
+listen
+# no button: a single note (C4's key: C3)
+key 7 down
+wait 50
+expect chordn 1
+expect chord0 48
+key 7 up
+wait 50
+expect chordn 0
+# M held, then C: C major
+key 20 down
+key 7 down
+wait 50
+expect chordn 3
+expect chord0 48
+expect chord1 52
+expect chord2 55
+said CHORD C
+shot chords_c_major.png
+key 7 up
+key 20 up
+wait 50
+expect chordn 0
+# m7 on D: Dm7
+key 15 down
+key 9 down
+wait 50
+expect chordn 4
+expect chord0 50
+expect chord1 53
+expect chord2 57
+expect chord3 60
+said CHORD Dm7
+key 9 up
+key 15 up
+wait 50
+# the tick never played a chord-mode key's own note
+expect tkmiss 0
+# Top Lock: M latches; G then plays G major with nothing else held
+tap SEL
+wait 100
+row CHORD LAYOUT
+turn ALGO -1
+wait 50
+rowval CHORD LAYOUT = top lock
+tap HOME
+wait 100
+tapkey 20
+wait 50
+key 14 down
+wait 50
+expect chordn 3
+expect chord0 55
+expect chord1 59
+expect chord2 62
+shot chords_lock.png
+key 14 up
+wait 50
+expect chordn 0
+tapkey 20
+wait 50
+# HOLD (key 25): the chord stays after the keys go up
+tapkey 25
+wait 50
+expect chordhold 1
+key 22 down
+key 7 down
+wait 50
+key 7 up
+key 22 up
+wait 50
+expect chordn 3
+expect chord1 51
+tapkey 25
+wait 50
+expect chordhold 0
+expect chordn 0
+# step record: a chord's keys held together write one step, the cursor then moves on
+tap REC
+wait 60
+key 20 down
+key 7 down
+wait 60
+key 7 up
+key 20 up
+wait 60
+tapkey 9
+wait 60
+tap REC
+wait 60
+expect noteat 3 1 1 1 48
+expect noteat 3 1 1 2 52
+expect noteat 3 1 1 3 55
+expect note 3 1 2 50
+shot chords_steprec.png
+# kept over a restart
+tap SAVE
+wait 100
+reboot
+wait 2000
+expect trk 3
+tap EDIT
+tap SEL
+wait 100
+rowval KEYS = chords
+rowval CHORD LAYOUT = top lock
+# back to notes: a key plays its own note again
+row KEYS
+turn ALGO -1
+wait 50
+rowval KEYS = notes
+norow CHORD LAYOUT
+tap HOME
+wait 100
+key 20 down
+wait 50
+expect chordn 0
+key 20 up

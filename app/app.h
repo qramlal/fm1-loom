@@ -10,6 +10,11 @@
 #include "dsp/fx.h"
 
 #define APP_NAME "LOOM-8"
+/* Orchestr8's chord mode (CoralFlower's chord playing, app/chords.c): on the SMK-37 only. The FM-1's app slot has no
+ * room for it (603,176 B against 597,948 B), and the FM-1 build stays as it was */
+#ifndef APP_CHORDS
+#define APP_CHORDS PLAT_SMK37
+#endif
 #define APP_BLOCK 256u                  /* frames a render (5.8 ms): fm1-base's USB audio input takes 256-frame halves
                                          * at most (felucca-bsp usb.c); LOOM-8's own platform had 512-frame halves,
                                          * each rendered as two 256-frame calls, which is what the simulator always did */

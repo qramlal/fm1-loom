@@ -659,6 +659,14 @@ int app_expect(const char *what, int *got)
         *got = synth_held_trk(SY, atoi(what + 4) - 1);   /* heldT: track T's synth voices held (synth.c) */
     } else if (!strncmp(what, "arp", 3) && isnum(what + 3) && atoi(what + 3) >= 1 && atoi(what + 3) <= NTRK)
         *got = seq.player[atoi(what + 3) - 1].nheld;   /* arpT: the notes track T's arp holds (0: none, it stopped) */
+#if APP_CHORDS
+    else if (!strcmp(what, "chordn"))               /* Orchestr8 (chords.c): the chord notes sounding */
+        *got = chs_n;
+    else if (!strncmp(what, "chord", 5) && isnum(what + 5))   /* chordI: the I-th of them, low to high (from 0) */
+        *got = chs_note[atoi(what + 5) % CF_MAX_NOTES];
+    else if (!strcmp(what, "chordhold"))            /* HOLD on */
+        *got = chs.out.hold;
+#endif
     else if (!strcmp(what, "drumhits"))             /* the kit's hits so far (sequenced and played) */
         *got = (int)host_drum_hits;
     else if (!strcmp(what, "kitsilent"))            /* the kit tracks with no drum unit: bit t-1 for track t */

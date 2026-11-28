@@ -57,7 +57,7 @@ def x(n): return [int(12000 * math.sin(i * 0.11) * (1 + (i >> 14 & 3)) / 4) for 
 open('build/gen/cuts_sizes.bin', 'wb').write(s.user_bank([('n100', x(100), 53, None, 1, 22050), ('n200', x(200), 53, None, 1, 22050),
     ('n300', x(300), 60, None, 1, 22050), ('sea sunrises', x(240000), 60, None, 4, 4000, 0, [k * 5900 + (k & 1) * 700 for k in range(11)])]))"
 # the units' own tests, written beside them (their WAVs in build/host/)
-for t in cuts live synth braids drumline fx seq factory slew mixmute res; do
+for t in cuts live synth braids drumline fx seq factory slew mixmute res cf; do
     run "$t" sh "tests/host/${t}_test.sh"
 done
 # a track's slice points edited while two threads render them, under sanitizers
@@ -180,6 +180,8 @@ run smk37-pads sh -c "$B/host/loom-smk37_host tests/smk37/pads.xy $B/smk37 > $B/
     grep 'padleds:' $B/smk37/pads.out | tail -1 | grep -q F85CA8"
 # the keybed: all 37 keys play notes (tests/smk37/keys.xy: both ends sound on a synth, the outer keys silent on a kit)
 run smk37-keys sh -c "$B/host/loom-smk37_host tests/smk37/keys.xy $B/smk37 > $B/smk37/keys.out 2>&1"
+# Orchestr8's chord mode (tests/smk37/chords.xy; app.h APP_CHORDS: the SMK-37's build only): the keybed as the FM-1's keys on a chord track
+run smk37-chords sh -c "$B/host/loom-smk37_host tests/smk37/chords.xy $B/smk37 > $B/smk37/chords.out 2>&1"
 # the faders, wheels and FADER BANK (tests/smk37/analog.xy: pickup, the bank, the mod wheel on 64..127, the bend)
 run smk37-analog sh -c "$B/host/loom-smk37_host tests/smk37/analog.xy $B/smk37 > $B/smk37/analog.out 2>&1"
 [ $FAIL -eq 0 ] && echo "all tests passed" || echo "TESTS FAILED"

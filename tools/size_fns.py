@@ -46,6 +46,8 @@ SIZE_FILES = ["app/ui.c", "app/pages.c", "app/project.c", "app/lz.c", "app/sampl
 # noise, mean and slowest block, the sequencer's share of the slowest block too; 3.3 KB of flash)
 # (drumline.c's control joined 2026-11-26: a voice's gains once a 64-sample chunk, as eng_prep)
 COLD = {
+    # Orchestr8: CoralFlower's chord input and theory, the main loop's only (app/chords.c): all of it
+    "cf/cf_chord.c": ["*"], "cf/cf_theory.c": ["*"],
     "dsp/drumline.c": ["start", "control", "knob", "drumline_filter", "drumline_hit", "reso_set", "drumline_init",
                        # (2026-11-26: the x models' and sophie's set-up at a hit, a choke: once a hit)
                        "x_start", "sophie_start", "drumline_choke"],
@@ -273,6 +275,8 @@ def main(src, dst, unit=None):
     funcs, glob = ir_bodies(ir)
     if unit:
         names, hot = set(COLD[unit]), set()
+        if names == {"*"}:            # (a unit only the main loop runs: every function it defines; Orchestr8's cf/)
+            names = set(funcs)
         missing = names - set(funcs)
         if missing:                   # renamed or gone: the list is out of date
             raise SystemExit(f"size_fns: {unit} defines no {sorted(missing)}")

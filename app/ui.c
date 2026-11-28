@@ -1737,6 +1737,14 @@ static int page_btn_held(int b)
     return (ui.btn >> b & 1u) && PAGE_BTN[page_group(ui.page)].btn == b;
 }
 static int tk_take(int k, int trk, int note);   /* (below: the keys on time) */
+#if APP_CHORDS
+#include "chords.c"                              /* Orchestr8: CoralFlower's chord playing */
+#else
+static int chords_on(int trk) { (void)trk; return 0; }   /* (no chords in this build: app.h APP_CHORDS) */
+static void chords_key(int k, int on, int srec) { (void)k; (void)on; (void)srec; }
+static void chords_lights(uint32_t *k, uint32_t *dim) { (void)k; (void)dim; }
+static void chords_frame(void) {}
+#endif
 static void keyboard_down(int k)
 {
     int trk = sel_trk(), b = ordinal(BLACK_K, 11, k), srec = ui.rec_armed && !playing();
@@ -1759,6 +1767,11 @@ static void keyboard_down(int k)
         punch_key(k, 1);
         if (srec && punch_of_key(k) >= 0)
             step_rec_key(punch_of_key(k) + 1);
+        return;
+    }
+    if (!is_aux(trk) && chords_on(trk)) {       /* Orchestr8: the track plays chords (chords.c) */
+        ui.kmode[k] = KM_CHORD;
+        chords_key(k, 1, srec);
         return;
     }
     if (is_aux(trk))
@@ -1858,6 +1871,9 @@ static uint32_t smk_pad_keys(void)
 static volatile uint32_t smk_kq[SMK_KQ];      /* (tick -> main loop) a press or release: TK_PACK - 1, on << 16, vel << 17 */
 static volatile uint8_t smk_kq_w, smk_kq_r;
 static uint16_t smk_kon[NKEYS37];             /* (tick) what each key's press played, TK_PACK; 0 none */
+static volatile uint8_t smk_kfm1;             /* (main loop -> tick) the selected track plays chords (chords.c): the
+                                               * middle 27 keys are the FM-1's keys again, the chord buttons and
+                                               * roots as on the FM-1, and the outer ten silent */
 static void smk_keybed_tick(void)
 {
     static uint64_t was;
@@ -1868,6 +1884,10 @@ static void smk_keybed_tick(void)
         uint16_t r;
         if (!(ch & 1u))
             continue;
+        if (on && smk_kfm1) {                  /* (chords: the FM-1's key path has it, app_tick) */
+            smk_kon[k] = 0;
+            continue;
+        }
         if (on) {
             int t = eng_midi_trk % NTRK, n;
             if (is_drum(t))
@@ -1899,7 +1919,8 @@ void app_tick(void)
 {
     static uint32_t was;
 #if PLAT_SMK37
-    uint32_t now = smk_pad_keys(), ch;       /* (the FM-1's keys: the pads alone; the keybed plays notes) */
+    uint32_t now = smk_pad_keys() | (smk_kfm1 ? plat_keys() : 0u), ch;   /* (the FM-1's keys: the pads; the
+                                              * keybed's middle 27 too while the track plays chords) */
     smk_keybed_tick();
 #else
     uint32_t now = plat_keys(), ch;
@@ -2284,6 +2305,8 @@ static int key_plays(int k, int *tr, int *nt)
         return 0;
     if (ui.rec_armed && !playing())             /* (step record: the main loop's) */
         return 0;
+    if (!is_aux(trk) && chords_on(trk))          /* (Orchestr8's chords: the main loop's, chords.c) */
+        return 0;
     if (is_aux(trk))
         trk = inst_trk();
     if (b >= 0 && is_drum(trk) && (ui.btn >> B_SEQ & 1u) && !seq.rec && !seq.rec_wait && !steps_page(ui.page))
@@ -2315,6 +2338,11 @@ static void key_up(int k)
         if (ui.rec_armed && !playing())
             step_rec_key_up();
         break;
+#if APP_CHORDS
+    case KM_CHORD:
+        chords_key(k, 0, ui.rec_armed && !playing());
+        break;
+#endif
     case KM_STEPCHORD:
         engine_key(trk, ui.knote[k], 0, 0);
         if (!ui.chord_pool)
@@ -3406,7 +3434,8 @@ static void knob_do(int k, int32_t e)
                   k == 1 ? clampi(wv_pat(trk) + (e > 0 ? 1 : -1), 0, NPATT - 1) : -1,
                   k == 2 ? clampi(wv_rule(trk) + (e > 0 ? 1 : -1), 0, NWV - 1) : -1);
         if (k == 3 && wv_from(trk)) {            /* PLAYS: always, or only on the WEAVE track */
-            proj.trk[trk].rsv[3] = (uint8_t)((proj.trk[trk].rsv[3] & ~1u) | (e > 0));
+            proj.trk[trk].rsv[3] = (uint8_t)((proj.trk[trk].rsv[3] & ~1u) | (e > 0));   /* (bit 0: the other bits
+                                                  * are Orchestr8's chords: chords.c) */
             weave_set(trk, -1, -1, -1);          /* (applied, marked unsaved) */
         }
         return;
@@ -3862,6 +3891,13 @@ static void list_change_do(int32_t e)
             set_tp(sel_trk(), p, clampi(proj.trk[sel_trk()].par[p] + (int)accel(EN_ALGO, e), 0, NMIDI_CC - 1));
             break;
         }
+#if APP_CHORDS
+        case A_KEYS: case A_CH_LAYOUT: case A_CH_QUANT: {
+            int id = lst.row[lst.sel].id;
+            chords_set(sel_trk(), id == A_KEYS ? 0 : id == A_CH_LAYOUT ? 1 : 2, d);
+            break;
+        }
+#endif
         case A_FOLLOW: {
             int t = list_follow_trk();
             set_tp(t, TP_BRAIN, (proj.trk[t].par[TP_BRAIN] % NBM + d + NBM) % NBM);
@@ -5097,6 +5133,9 @@ static void action_run(int a)
     case A_KIT_FILTER:
     case A_CC_IN: case A_MOD_VIEW: case A_CPU: case A_SLOT_X1: case A_SLOT_X2: case A_SLOT_X3: case A_SLOT_X4:
     case A_K1LEVEL: case A_KSWTO: case A_LOOP_LEAD: case A_RISE: case A_TAIL: case A_TEMPO:
+#if APP_CHORDS
+    case A_KEYS: case A_CH_LAYOUT: case A_CH_QUANT:
+#endif
     case A_ME_TGT1: case A_ME_SUS1: case A_ME_LOOP1: case A_ME_TGT2: case A_ME_SUS2: case A_ME_LOOP2:
         return;   /* (ALGORITHM sets them; SEL
                                                                                     * leaves the list) */
@@ -5498,6 +5537,10 @@ static void leds(void)
             k |= ui.keys;                         /* (white keys: play, same as every other page) */
         } else {
             k |= ui.keys;
+#if APP_CHORDS
+            if (!steps_page(ui.page))
+                chords_lights(&k, &dim);             /* (Orchestr8: the chord buttons) */
+#endif
             if (trk == AUX_BRAIN) {               /* the conductor: the key its degree stands for (pressing it sets
                                                   * this degree), the same note in other octaves at the mid level */
                 int r = seq_brain_root(&seq);
@@ -6278,6 +6321,9 @@ void ui_frame(void)
     sl_tick();
     tk_predict();
     bt_poll();
+#if APP_CHORDS
+    chords_frame();                              /* (Orchestr8: the chord track followed) */
+#endif
     if (ui.chordmode && (ui.page != P_STEPS || !is_seqt(sel_trk()) || is_drum(sel_trk()) ||
                          (pl_type(sel_trk()) == PL_RAND) != ui.chord_pool)) {
         ui.chordmode = 0;                        /* (chord mode lives on a melodic track's Steps page only: any way off
@@ -6303,6 +6349,9 @@ void ui_frame(void)
             ui.bar = 0;
     }
     eng_midi_trk = (uint8_t)inst_trk();          /* channels 12-16's track, for midi_track() in the interrupt */
+#if PLAT_SMK37
+    smk_kfm1 = (uint8_t)chords_on(sel_trk());   /* (the keybed as the FM-1's keys for chords: smk_keybed_tick) */
+#endif
     cc_in_drain();                               /* MIDI in: the CC map, the scenes (midicc.c) */
 #if PLAT_SMK37
     smk_analog();                                /* the faders, the mod wheel (midicc.c) */
