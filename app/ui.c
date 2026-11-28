@@ -32,7 +32,8 @@ static void say_as(const char *a, const char *b, uint32_t flags)
         ui.msg[1][i] = b[i];
     ui.msg[1][i] = 0;
     upcase(ui.msg[0]);
-    upcase(ui.msg[1]);
+    if (!(a && a[0] == 'C' && a[1] == 'H' && a[2] == 'O' && a[3] == 'R' && a[4] == 'D' && !a[5]))
+        upcase(ui.msg[1]);                       /* (Orchestr8: a chord's name keeps its case: Dm7, not DM7) */
     ui.msg_until = plat_ms() + 1300u;
     ui.msg_no = 0;
     {
