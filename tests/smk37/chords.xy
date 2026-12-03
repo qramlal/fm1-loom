@@ -105,6 +105,24 @@ tapkey 25
 wait 50
 expect chordhold 0
 expect chordn 0
+# HOLD with the hold player (Players): HOLD tapped off stops the chord, though the player holds notes too
+knob 3 player hold
+expect par3.player 3
+tapkey 25
+wait 50
+key 20 down
+key 11 down
+wait 100
+key 11 up
+key 20 up
+wait 300
+expect chordhold 1
+tapkey 25
+wait 3000
+expect chordn 0
+expect voices 0
+knob 3 player off
+expect par3.player 0
 # step record: a chord's keys held together write one step, the cursor then moves on
 tap REC
 wait 60

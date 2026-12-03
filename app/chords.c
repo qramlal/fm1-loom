@@ -29,6 +29,7 @@ static cf_chord_t chs;                  /* the selected track's chord state */
 static int8_t chs_trk = -1;             /* the track it plays (-1 none) */
 static uint8_t chs_n, chs_note[CF_MAX_NOTES];   /* the notes sounding on chs_trk now */
 static uint32_t chs_keys;               /* the keys down in chord mode (KM_CHORD) */
+static uint8_t chs_hold;                /* HOLD was on at the last chords_apply */
 
 static int chords_on(int trk)
 {
@@ -77,6 +78,11 @@ static void chords_apply(int srec)
         }
     memcpy(chs_note, nw, (size_t)n);
     chs_n = (uint8_t)n;
+    /* HOLD tapped off and the chord gone: the track's hold player keeps what it was given (its own latch) and would
+     * ring on, so its notes go too (the user, 2026-12-03: "the hold not releasing on chords") */
+    if (chs_hold && !o->hold && !n && proj.trk[chs_trk].par[TP_PLAYER] % NPL == PL_HOLD)
+        engine_keys_off(chs_trk);
+    chs_hold = o->hold;
     if (n && !o->single) {
         cf_spell_t sp;
         char nm[16];
@@ -91,6 +97,7 @@ static void chords_release(void)
     cf_chord_reset(&chs);
     chs_keys = 0;
     chords_apply(0);
+    chs_hold = 0;
 }
 /* a chord-mode key down (1) or up (0) */
 static void chords_key(int k, int down, int srec)
