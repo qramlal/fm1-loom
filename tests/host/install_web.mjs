@@ -253,8 +253,8 @@ const wrote = (dev) => Object.entries(WRITES).map(([c, nm]) => [nm, dev.cmds.fil
     }
   }
   const lib = (from, to) => { const src = LIB.replace(from, to); if (src === LIB) throw new Error(`the library's line moved: ${from}`); return src; };
-  const three = "const REGIONS = [[0xC1000, 0x1B000], [0xE5000, 0x17000], [0x93000, 0x4000]];";
-  const two = "const REGIONS = [[0xC1000, 0x1B000], [0xE5000, 0x17000]];";
+  const three = "let REGIONS = [[0xC1000, 0x1B000], [0xE5000, 0x17000], [0x93000, 0x4000]];";
+  const two = "let REGIONS = [[0xC1000, 0x1B000], [0xE5000, 0x17000]];";
   const as18 = (src) => new Function(src + "\nreturn { userBank };")().userBank;
   const v3 = as18(lib(two, three));
   const v2 = as18(lib(two, three).replace("const BLK = 128, BLK_V2 = 64;", "const BLK = 64, BLK_V2 = 64;").replace("BANK_VER = 3;", "BANK_VER = 2;"));
@@ -283,8 +283,8 @@ const wrote = (dev) => Object.entries(WRITES).map(([c, nm]) => [nm, dev.cmds.fil
 }
 {
   // 0.18's bank: three windows (216 KB), its header made for them; the user's sample and the set, 211 KB in all
-  const src = LIB.replace("const REGIONS = [[0xC1000, 0x1B000], [0xE5000, 0x17000]];",
-                          "const REGIONS = [[0xC1000, 0x1B000], [0xE5000, 0x17000], [0x93000, 0x4000]];");
+  const src = LIB.replace("let REGIONS = [[0xC1000, 0x1B000], [0xE5000, 0x17000]];",
+                          "let REGIONS = [[0xC1000, 0x1B000], [0xE5000, 0x17000], [0x93000, 0x4000]];");
   if (src === LIB) throw new Error("0.18's bank: the library's REGIONS line moved");
   const L18 = new Function(src + "\nreturn { userBank };")();
   const img = L18.userBank([{ name: "wide", s: Int16Array.from({ length: 190000 }, rnd), root: 60, loop: null, bars: 0,

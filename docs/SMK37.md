@@ -1,0 +1,55 @@
+# LOOM-8 on the M-VAVE SMK-37
+
+LOOM-8 also builds for the M-VAVE SMK-37 Pro (and the Elite and MKE-P37, the same hardware under other names), on
+fm1-base's SMK-37 board (`board = "smk37"`, felucca-bsp `boards/smk37/`). It is the same LOOM-8: this manual's pages,
+buttons and knobs work as they do on the FM-1. The SMK adds:
+
+| SMK-37 | LOOM-8 |
+| --- | --- |
+| The middle 27 keys (F3..G5) | the FM-1's keys: notes, and the tiles on the step, scene, mix and throw pages |
+| The 16 pads | the FM-1's 16 white keys in reading order (top row steps 1-8, bottom row 9-16), lit in the selected track's colour: what the FM-1's key lights show (steps on, the playhead, scenes, a kit's sounds) |
+| Buttons | the FM-1's 14 functions under the SMK's labels (fm1-base: FX, SCALE = SEL, CHORD = ENV, NOTE REPEAT = LFO, PARA = EDIT, GLOBE = GLO, PATCH = HOME, BT = SAVE, ARP, SEQ, SEQ PLAY, SEQ REC, OCTAVE -/+) |
+| Encoders | K6 SELECT, K7 ALGORITHM, K8 PRESETS, K1..K4 the FM-1's knobs, K5 the master volume |
+| TRS jack | MIDI OUT (what goes to the computer over USB) |
+
+Not yet: the outer keys (C3..E3, G#5..C6), the faders, the wheels and the pedal do nothing in LOOM-8 yet.
+
+## What differs from the FM-1
+
+The SMK-37 keeps more of its flash for the stock firmware (its calibration, Bluetooth pairing and resources), so:
+
+- **The 909 ride and crash are silent.** The resource region has jacquard's wavetables and the large text, not the
+  909 cymbals' samples (71 KB).
+- **The sample bank is 164 KB** (200 KB on the FM-1). LOOM-8's own sounds take 109 KB of it, so about 53 KB is left
+  for yours (7 s at 11 kHz, 3.5 s at 22 kHz). `tools/loom_samples.py` and the samples page find the board from the
+  bank's size; `--board smk37` builds an image offline.
+- **No Bluetooth MIDI devices** (connecting to a Bluetooth MIDI controller): the SMK's board layer needs the RAM.
+  Bluetooth MIDI with a computer, Bluetooth audio and the ten USB audio channels are as on the FM-1.
+
+## Build
+
+```
+FM1B_BOARD=smk37 ./build.sh                    # app/build/loom-smk37.fwsc and loom-smk37-res.bin (Pro)
+FM1B_BOARD=smk37 FM1B_MODEL=elite ./build.sh   # loom-smk37-elite.fwsc (MKE-P37: FM1B_MODEL=mke)
+FM1B_BOARD=smk37 ./build.sh --host             # the simulator: app/build/host/loom-smk37_host
+```
+
+`tools/board_conf.py` (fm1.toml `conf_gen`) sets what the SMK build changes; everything in the app is behind
+`PLAT_SMK37`, and the FM-1 build is unchanged.
+
+## Before you install: back up the whole flash
+
+Part of an SMK-37's flash is unique to the unit (its key and pad calibration at 0xC1000, Bluetooth pairing at
+0xC0000, the chip key at 0xFF000) and cannot be downloaded again. LOOM-8 never writes those ranges, but back up first:
+the procedure (the update loader's soft key into the mask-ROM bootloader, two reads with jl-uboot-tool, `trimdat`
+at 0xC1224) is in [genkigenki/fm1-to-smk37 docs/02-update-and-recovery.md](https://github.com/genkigenki/fm1-to-smk37/blob/main/docs/02-update-and-recovery.md).
+
+Then install `loom-smk37.fwsc` (fm1-base's `tools/fm1_install.py` or its installer page: the package is checked
+against the connected model). The resource region isn't in the SMK's package (its update loader has none): the
+installer writes `loom-smk37-res.bin` after the update. Then add LOOM-8's sounds to the sample bank
+(`tools/loom_samples.py factory`, or the install page does it).
+
+## Status
+
+Not yet run on a unit: fm1-base's SMK-37 layer is itself not confirmed on hardware (it follows Melodee's SMK port,
+which runs on an Elite). The packages build with every check passing, and the simulator runs the SMK build.

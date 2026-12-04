@@ -8,7 +8,9 @@ written by the installer after an update and read in place. Its sections:
 The payload (little-endian): u32 magic "LRS1", u16 count, u16 0; count entries of u32 tag, u32 offset (from the
 payload's start), u32 length; the sections, each 4-aligned. Deterministic: the same bytes every run.
 
-  gen_res.py OUT.bin
+  gen_res.py [--no-cymbals] OUT.bin
+      --no-cymbals: without N9S1, for the SMK-37's build (tools/board_conf.py: its data area has no room for them;
+      dsp/d909.c leaves the cymbals silent when the region has none)
 """
 import struct
 import sys
@@ -25,9 +27,9 @@ MAGIC = 0x3153524C                                # "LRS1"
 def tag(s): return struct.unpack("<I", s.encode())[0]
 
 
-def payload():
-    sections = [("N9S1", gen_909res.payload()), ("LFL1", gen_font.in_region()),
-                ("WTB1", gen_wavetables.in_region())]
+def payload(cymbals=True):
+    sections = ([("N9S1", gen_909res.payload())] if cymbals else []) + [("LFL1", gen_font.in_region()),
+                                                                        ("WTB1", gen_wavetables.in_region())]
     head = 8 + 12 * len(sections)
     out, at, table = b"", head, b""
     for t, b in sections:
@@ -39,12 +41,15 @@ def payload():
 
 
 def main(argv):
+    cymbals = "--no-cymbals" not in argv
+    argv = [a for a in argv if a != "--no-cymbals"]
     if len(argv) != 2:
         raise SystemExit(__doc__)
-    p = payload()
+    p = payload(cymbals)
     Path(argv[1]).parent.mkdir(parents=True, exist_ok=True)
     Path(argv[1]).write_bytes(p)
-    print(f"  ok    the resource region: {len(p)} B (the 909 cymbals, the biggest letters, jacquard's wavetables)")
+    print(f"  ok    the resource region: {len(p)} B (" + ("the 909 cymbals, " if cymbals else "") +
+          "the biggest letters, jacquard's wavetables)")
 
 
 if __name__ == "__main__":

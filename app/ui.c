@@ -1830,10 +1830,29 @@ static volatile uint32_t tk_keys;           /* (tick -> main loop) the keys down
 static uint32_t tk_mine;                    /* (main loop) the keys held whose note the tick plays (KM_PLAY's) */
 static uint32_t tk_miss, tk_fast;           /* (host) presses the tick played wrongly / played at once */
 static int key_plays(int k, int *tr, int *nt);
+#if PLAT_SMK37
+/* The SMK-37's 16 pads are the FM-1's 16 white keys F3..G5 in reading order: pads 0..7 the top row (steps 1-8), 8..15
+ * the bottom (9-16), for hits and lights alike (smk_pad_lights; genkigenki/fm1-to-smk37 docs/06-mapping-patterns.md,
+ * "Steps in reading order"). A pad held is its white key held, so every page's tiles (the steps, the scenes, a kit's
+ * sounds, the throws) are on the pads, lit; the keybed's keys keep their job too, as on the FM-1. Read in the tick
+ * (the timer interrupt): plat_pads is the scan's held state, a plain read (its edges are not: never taken here) */
+static uint32_t smk_pad_keys(void)
+{
+    uint32_t p = plat_pads(), k = 0;
+    for (int i = 0; p && i < 16; i++, p >>= 1)
+        if (p & 1u)
+            k |= 1u << WHITE_K[i];
+    return k;
+}
+#endif
 void app_tick(void)
 {
     static uint32_t was;
-    uint32_t now = plat_keys(), ch = now ^ was;
+    uint32_t now = plat_keys(), ch;
+#if PLAT_SMK37
+    now |= smk_pad_keys();
+#endif
+    ch = now ^ was;
     was = now;
     for (int k = 0; ch; k++, ch >>= 1) {
         uint16_t r;
@@ -5320,6 +5339,21 @@ static void input(void)
 }
 
 /* ------------------------------------------------------------- lights --- */
+#if PLAT_SMK37
+/* the pads as the white keys' lights (smk_pad_keys): the selected track's ink (pages.c trk_ink: every theme gives the
+ * eight tracks their own, the conductor and the rest the theme's aux), full where the key is lit, a quarter where it
+ * is at the mid level, a sixteenth where it is dim, dark where it is off (the SMK's keys have no lights of their own) */
+static void smk_pad_lights(uint32_t full, uint32_t mid, uint32_t dim)
+{
+    const uint32_t ink = trk_ink(sel_trk());
+    const uint32_t r = (ink >> 11 & 31u) << 3, g = (ink >> 5 & 63u) << 2, b = (ink & 31u) << 3;
+    for (int i = 0; i < 16; i++) {
+        const uint32_t bit = 1u << WHITE_K[i];
+        const uint32_t s = full & bit ? 16u : mid & bit ? 4u : dim & bit ? 1u : 0u;   /* of 16 */
+        plat_pad_rgb(i, (r * s / 16u) << 16 | (g * s / 16u) << 8 | b * s / 16u);
+    }
+}
+#endif
 static void leds(void)
 {
     uint32_t b = 0, k = 0, dim = 0, mid = 0, i;
@@ -5434,6 +5468,9 @@ static void leds(void)
     }
     loom_lights(b, k, proj.lights == 1, (dim | mid) & ~k, rec);
     plat_lights_mid(0, mid & ~k);
+#if PLAT_SMK37
+    smk_pad_lights(k, mid & ~k, dim & ~(k | mid));
+#endif
 }
 
 /* ------------------------------------------------------ screen reader --- */

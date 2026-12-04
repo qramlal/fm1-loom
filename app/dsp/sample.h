@@ -41,6 +41,17 @@
                                            * the texture after the breaks) */
 #define SMP_NENT (SMP_NUSER + SMP_NFENT)  /* the bank's entries: the user slots and the factory set's */
 #define SMP_NAME 12
+#if PLAT_SMK37                            /* the SMK-37's (app.h): 164 KB in three windows */
+#define SMP_NREG 3                        /* the bank's windows, in the order it fills them */
+#define SMP_REG0 0xDE000u                 /* the data area after the resource region, to its end: 48 KB */
+#define SMP_REG0_SIZE 0xC000u
+#define SMP_REG1 0x9D000u                 /* PLAT_XDATA0 and PLAT_XDATA1 up to the store's owner sector: 72 KB */
+#define SMP_REG1_SIZE (18u * 0x1000u)     /* (18 sectors) */
+#define SMP_REG2 0xB0000u                 /* PLAT_XDATA1 after the owner sector, up to the update's staging: 44 KB */
+#define SMP_REG2_SIZE 0xB000u
+#define SMP_BANK_SIZE (SMP_REG0_SIZE + SMP_REG1_SIZE + SMP_REG2_SIZE)   /* 164 KB */
+#define SMP_BANK_SIZE_OLD SMP_BANK_SIZE   /* (no older bank on this board) */
+#else
 #define SMP_NREG 2                        /* the bank's windows, in the order it fills them */
 #define SMP_REG0 0xC1000u                 /* the data area after the projects, up to the calibration: 108 KB */
 #define SMP_REG0_SIZE 0x1B000u
@@ -49,6 +60,7 @@
 #define SMP_BANK_SIZE (SMP_REG0_SIZE + SMP_REG1_SIZE)   /* 200 KB */
 #define SMP_BANK_SIZE_OLD (SMP_BANK_SIZE + 0x4000u)     /* the size a bank before 0.19 was made for (216 KB: with
                                                          * PLAT_XDATA0), read when its data fits SMP_BANK_SIZE */
+#endif
 #define SMP_BANK_BASE SMP_REG0            /* flash offset of the bank's header */
 #define SMP_BANK_HDR 2048u                /* the header; the data follows */
 #define SMP_BANK_MAGIC 0x504D534Cu        /* "LSMP" */
@@ -183,9 +195,23 @@ int smp_play(smp_cache_t *c, const smp_t *s, int32_t *pos, float *fr, float inc,
              float *out, int m);
 
 /* the user bank's windows: flash offset, size and first virtual offset of window r */
+#if SMP_NREG == 3
+static inline uint32_t smp_reg_off(int r) { return r == 0 ? SMP_REG0 : r == 1 ? SMP_REG1 : SMP_REG2; }
+static inline uint32_t smp_reg_size(int r) { return r == 0 ? SMP_REG0_SIZE : r == 1 ? SMP_REG1_SIZE : SMP_REG2_SIZE; }
+static inline uint32_t smp_reg_v(int r) { return r == 0 ? 0u : r == 1 ? SMP_REG0_SIZE : SMP_REG0_SIZE + SMP_REG1_SIZE; }
+#else
 static inline uint32_t smp_reg_off(int r) { return r == 0 ? SMP_REG0 : SMP_REG1; }
 static inline uint32_t smp_reg_size(int r) { return r == 0 ? SMP_REG0_SIZE : SMP_REG1_SIZE; }
 static inline uint32_t smp_reg_v(int r) { return r == 0 ? 0u : SMP_REG0_SIZE; }
+#endif
+/* a window where the update loader looks for its records (a sector's bytes 0xF06..0xF07 kept from "AT": samples.c
+ * sb_record_mark): the FM-1's extra window PLAT_XDATA1; on the SMK-37 the stock VM's, 0x9D000..0xBFFFF
+ * (felucca-bsp FL_REC_LO / HI) */
+#if PLAT_SMK37
+static inline int smp_reg_rec(int r) { return smp_reg_off(r) >= 0x9D000u && smp_reg_off(r) < 0xC0000u; }
+#else
+static inline int smp_reg_rec(int r) { return r >= 1; }
+#endif
 /* the window of virtual offset v (-1: past the bank), *off its flash offset */
 static inline int smp_reg_of(uint32_t v, uint32_t *off)
 {

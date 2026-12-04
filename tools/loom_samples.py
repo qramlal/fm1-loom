@@ -311,9 +311,14 @@ class Link:
         for _ in range(3):                         # (a port just opened can miss its first frame: PING until heard)
             try:
                 self.req(25, [], 1.0)
-                return
+                break
             except TimeoutError:
                 pass
+        if not BOARD_GIVEN:                        # the board by its bank's size (SMP_INFO: 200 KB the FM-1's, 164 the
+            r = self.req(15, [0])                  # SMK-37's), so the images built for it fit its windows
+            board = sio.BOARD_OF_KB.get(r[1] | r[2] << 7) if r and r[0] == 2 else None
+            if board:
+                sio.set_board(board)
 
     def req(self, cmd, args, timeout=3.0):
         for _ in self.i.iter_pending():            # (what came before is not this command's answer)
@@ -511,7 +516,21 @@ def args_of(argv):
     return rate, factory, argv
 
 
+BOARD_GIVEN = False                                 # --board (main): else the device's bank says (Link)
+
+
 def main():
+    global BOARD_GIVEN
+    for i, a in enumerate(sys.argv):                # --board fm1 | smk37, anywhere: the bank's windows (sampleio
+        if a == "--board" and i + 1 < len(sys.argv) or a.startswith("--board="):   # BOARDS; default the FM-1's)
+            b = a.split("=", 1)[1] if "=" in a else sys.argv[i + 1]
+            del sys.argv[i:i + (1 if "=" in a else 2)]
+            try:
+                sio.set_board(b)
+            except ValueError as e:
+                sys.exit(str(e))
+            BOARD_GIVEN = True
+            break
     if len(sys.argv) < 2 or sys.argv[1] not in ("info", "load", "erase", "build", "syx", "backup", "restore",
                                                  "extract", "factory"):
         sys.exit(__doc__)
@@ -540,8 +559,8 @@ def main():
         if cmd == "restore":
             if len(rest) != 1:
                 sys.exit(__doc__)
+            link = Link()                           # (first: the board, so the bank is checked against its windows)
             img = bank_in(Path(rest[0]).read_bytes(), rest[0])
-            link = Link()
             if not img[6]:
                 r = link.req(14, [0], 60)
                 print("an empty bank: erase", "ok" if r[1] == 0 else f"FAILED ({RC.get(r[1], r[1])})")
@@ -551,12 +570,14 @@ def main():
         if cmd == "load":
             if not rest:
                 sys.exit(__doc__)
+            link = Link()                           # (first: the board, so the image is built for its windows)
             img = build(rest, rate, factory=factory, room=ROOM)
-            sys.exit(0 if upload(Link(), img) else 1)
+            sys.exit(0 if upload(link, img) else 1)
         if cmd == "erase" and factory:              # the factory set kept: the bank is it alone
+            link = Link()
             img = build([], factory=True, quiet=True)
             print("erase: the user samples (the factory set kept: --all for that too)")
-            sys.exit(0 if upload(Link(), img) else 1)
+            sys.exit(0 if upload(link, img) else 1)
     except (OSError, ValueError) as e:
         sys.exit(f"cannot build the bank: {e}")
     link = Link()

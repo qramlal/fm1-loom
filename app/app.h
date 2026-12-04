@@ -40,6 +40,32 @@
  * Felucca's settings pair under its old id is read as none once, and made again) */
 enum { OBJ_PANEL, OBJ_PRESETS, OBJ_PROJ0, OBJ_UP0 = OBJ_PROJ0 + NPROJ * PROJ_NOBJ, OBJ_UP1, OBJ_BLE, OBJ_NOBJ };
 #define OBJ_PROJ(slot, k) (OBJ_PROJ0 + (slot) * PROJ_NOBJ + (k))
+#if PLAT_SMK37
+/* The SMK-37 (fm1.toml board = "smk37": fm1-base's PLAT_SMK37, felucca-bsp boards/smk37/fm1_flash.h). Its data area is
+ * 0xC2000..0xE9FFF (40 sectors), and the store may also use the autosave pair 0xA1000 and the settings pair PLAT_GLOB
+ * (0xEB000); the rest is the app area, the stock firmware's protected windows and the update's staging. In the data
+ * area: the panel calibration 0xC2000, the user presets 0xC4000, the projects' pool 0xC6000 (20 sectors, as on the
+ * FM-1), the resource region 0xDA000 (4 sectors: jacquard's wavetables and the big letters; the 909 cymbals' 71 KB
+ * are left out here, their voices silent: tools/board_conf.py), then the sample bank's first window 0xDE000..0xE9FFF.
+ * Its other windows: PLAT_XDATA0 with PLAT_XDATA1's low part 0x9D000..0xAEFFF (one run of sectors; the store's owner
+ * tag is the sector at 0xAF000, the platform's) and 0xB0000..0xBAFFF (dsp/sample.h). No pairs from an older layout:
+ * a pool of its own size (APP_STORE_POOL_OLD), nothing moved at the first boot */
+#define APP_STORE_MAP {0xC2000u, 0xC4000u, \
+    0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, \
+    0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, \
+    0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, 0xC6000u, \
+    0xC6000u, 0xC6000u,                 /* the projects' objects and OBJ_UP0, OBJ_UP1: pooled (no pair; not read) */ \
+    PLAT_GLOB}                         /* OBJ_BLE: the radio's address and pairing, in the settings pair (0xEB000) */
+#define APP_STORE_POOL
+#define APP_STORE_POOL_BASE 0xC6000u
+#define APP_STORE_POOL_N 20u
+#define APP_STORE_POOL_OLD 20u
+#define APP_STORE_POOL_OBJ0 OBJ_PROJ0
+#define APP_STORE_POOL_OBJN (NPROJ * PROJ_NOBJ + 2)   /* (and OBJ_UP0, OBJ_UP1) */
+#define APP_RES_BASE_SMK37 0xDA000u     /* (fm1-base's build reads the board's own number) */
+#define APP_RES_BASE APP_RES_BASE_SMK37
+#define APP_RES_SECTORS 4u
+#else
 #define APP_STORE_MAP {0xDC000u, 0xDE000u, \
     0x97000u, 0x99000u, 0x9B000u, 0x9D000u, 0x9F000u, 0xA1000u, 0xA3000u, \
     0xA5000u, 0xA7000u, 0xA9000u, 0xAB000u, 0xAD000u, 0xAF000u, 0xB1000u, \
@@ -63,6 +89,7 @@ enum { OBJ_PANEL, OBJ_PRESETS, OBJ_PROJ0, OBJ_UP0 = OBJ_PROJ0 + NPROJ * PROJ_NOB
  * the sectors the pool freed */
 #define APP_RES_BASE 0xAB000u
 #define APP_RES_SECTORS 22u
+#endif
 #define APP_STORE_POOL_EMPTY(obj, p, n) \
     ((n) == 4u && ((obj) - OBJ_PROJ0) % PROJ_NOBJ >= 2u && (p)[0] == 2u && !(p)[1] && !(p)[2] && !(p)[3])
 

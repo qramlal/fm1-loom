@@ -46,6 +46,22 @@ REC_MARK = 0xF06                # "AT" there, in a sector: an update record (bas
 BANK_SIZE = sum(n for _, n in REGIONS)
 BANK_HDR = 2048
 BANK_MAX_DATA = BANK_SIZE - BANK_HDR
+# each board's windows and the ones the update loader looks in for its records (dsp/sample.h, app/app.h): the FM-1's
+# above; the SMK-37's 164 KB, the data area after the resource region, then PLAT_XDATA0 with PLAT_XDATA1 up to the
+# store's owner sector, then PLAT_XDATA1 after it (both in the stock VM, where the SMK's loader looks for records)
+BOARDS = {"fm1": (list(REGIONS), XDATA),
+          "smk37": ([(0xDE000, 0xC000), (0x9D000, 0x12000), (0xB0000, 0xB000)], (1, 2))}
+BOARD_OF_KB = {sum(n for _, n in r) // 1024: b for b, (r, _) in BOARDS.items()}   # a bank's size (SMP_INFO) -> its board
+
+
+def set_board(board):
+    """the bank's layout for this board ("fm1", the default, or "smk37"): every function here follows it"""
+    global REGIONS, XDATA, BANK_SIZE, BANK_MAX_DATA
+    if board not in BOARDS:
+        raise ValueError(f"board {board!r}: one of {', '.join(BOARDS)}")
+    REGIONS, XDATA = list(BOARDS[board][0]), BOARDS[board][1]
+    BANK_SIZE = sum(n for _, n in REGIONS)
+    BANK_MAX_DATA = BANK_SIZE - BANK_HDR
 BANK_N = 32                     # user slots (dsp/sample.h SMP_NUSER)
 NFENT = 13                      # the factory set's entries (SMP_NFENT: 13 since 0.19)
 NENT = BANK_N + NFENT           # the header's entries (SMP_NENT)

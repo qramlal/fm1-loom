@@ -164,5 +164,18 @@ for sc in weavepage weavetrack modtrack; do
     rm -rf "$B/scenarios/${sc}_large" && mkdir -p "$B/scenarios/${sc}_large"
     run $sc-large $B/host/loom_host build/gen/${sc}_large.xy "$B/scenarios/${sc}_large"
 done
+# the SMK-37 (docs/SMK37.md): its package builds with every check (the flash map, the SRAM's margin), its sample bank
+# tool lays the factory set out in its windows, and its simulator plays the pads as the white keys, lit
+# (tests/smk37/pads.xy: steps 1, 5, 16 from pads 0, 4, 15; F3 on the keybed takes step 1 off; the playhead lit full).
+# Last: its build leaves app/build/gen as the SMK's (the next ./build.sh makes the FM-1's again)
+run smk37-package env FM1B_BOARD=smk37 ./build.sh
+run smk37-bank "$PY" tools/loom_samples.py build --board smk37 build/gen/smk37_bank.bin 'piano two=build/gen/wav/piano.wav:60%16k'
+run smk37-host env FM1B_BOARD=smk37 ./build.sh --host
+mkdir -p "$B/smk37"
+run smk37-pads sh -c "$B/host/loom-smk37_host tests/smk37/pads.xy $B/smk37 > $B/smk37/pads.out 2>&1 && \
+    grep -A4 'track 1 pattern 1' $B/smk37/pads.out | head -4 | grep -q '^ *16:' && \
+    grep -c '^ *1: ' $B/smk37/pads.out | grep -qx 1 && \
+    grep -q 'padleds: 3E172A 000000 000000 000000 3E172A .* 3E172A\$' $B/smk37/pads.out && \
+    grep 'padleds:' $B/smk37/pads.out | tail -1 | grep -q F85CA8"
 [ $FAIL -eq 0 ] && echo "all tests passed" || echo "TESTS FAILED"
 exit $FAIL

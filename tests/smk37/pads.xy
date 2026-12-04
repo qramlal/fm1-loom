@@ -1,0 +1,34 @@
+# The SMK-37's pads (app/ui.c smk_pad_keys, smk_pad_lights): the FM-1's 16 white keys in reading order, lit in the
+# selected track's ink. Run on the SMK-37's simulator (tests/run_tests.sh: FM1B_BOARD=smk37 ./build.sh --host);
+# tests/smk37/check_pads.py reads what it prints.
+wait 600
+expect page Steps
+# pads 1, 5 and 16 (hardware 0, 4 and 15): steps 1, 5 and 16 of track 1's pattern 1, as tapkey w0 / w4 / w15
+pad 0 down 100
+wait 30
+pad 0 up
+wait 30
+pad 4 down 64
+wait 30
+pad 4 up
+wait 30
+pad 15 down 127
+wait 30
+pad 15 up
+wait 60
+steps 1 1
+padleds
+shot smk_pads.png
+# the keybed's own F3 (key37 5, the FM-1's key 0) still toggles step 1, as on the FM-1: off again
+key37 5 down 100
+wait 30
+key37 5 up
+wait 60
+steps 1 1
+padleds
+# playing: the playhead moves over the pads
+tap PLAY
+expect playing 1
+wait 600
+padleds
+tap PLAY

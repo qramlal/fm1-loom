@@ -831,6 +831,7 @@ async function connect() {
   catch (_) { throw new Error("MIDI with SysEx was not allowed. Allow MIDI in the site settings (the address bar), then try again."); }
   const res = await seekLink(midi);
   if (!res.link) throw new Error(notFound(res));
+  try { boardFromInfo(await res.link.req(15, [0])); } catch (_) { }   // (the bank's windows: an FM-1's or an SMK-37's)
   return res.link;
 }
 function forget() {                                  // what the FM-1 holds isn't known until a whole read

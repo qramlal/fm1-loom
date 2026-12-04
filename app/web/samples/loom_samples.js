@@ -12,10 +12,33 @@ import { livePorts, pairs, usualName, askAll } from "../../../base/web/fm1ports.
 export const RATES = [11025, 16000, 22050, 32000];
 export const AUTO = [22050, 16000, 11025];
 export const BLK = 128, BLK_V2 = 64;          // a checkpoint every BLK samples: version 3 banks (0.8); 64 in version 2
-export const REGIONS = [[0xC1000, 0x1B000], [0xE5000, 0x17000]];   // (until 0.19 also [0x93000, 0x4000]: the app's since)
-const XDATA = [1], REC_MARK = 0xF06;
-export const BANK_SIZE = REGIONS.reduce((a, r) => a + r[1], 0);
-export const BANK_HDR = 2048, BANK_MAX_DATA = BANK_SIZE - BANK_HDR, BANK_N = 32, BANK_VER = 3;
+export let REGIONS = [[0xC1000, 0x1B000], [0xE5000, 0x17000]];   // (until 0.19 also [0x93000, 0x4000]: the app's since)
+let XDATA = [1];
+const REC_MARK = 0xF06;
+export let BANK_SIZE = REGIONS.reduce((a, r) => a + r[1], 0);
+export const BANK_HDR = 2048, BANK_N = 32, BANK_VER = 3;
+export let BANK_MAX_DATA = BANK_SIZE - BANK_HDR;
+// each board's windows (sampleio.BOARDS, dsp/sample.h): the FM-1's above (the default), the SMK-37's 164 KB; the
+// board is the bank's size as the device says it (SMP_INFO: detectBoard), so what is built fits its windows
+const BOARDS = { fm1: [REGIONS, XDATA],
+  smk37: [[[0xDE000, 0xC000], [0x9D000, 0x12000], [0xB0000, 0xB000]], [1, 2]] };
+export function setBoard(b) {
+  if (!BOARDS[b]) throw new Error(`board ${b}`);
+  [REGIONS, XDATA] = BOARDS[b];
+  BANK_SIZE = REGIONS.reduce((a, r) => a + r[1], 0);
+  BANK_MAX_DATA = BANK_SIZE - BANK_HDR;
+  STARTS = regionStarts();
+}
+export function boardOfKB(kb) {
+  for (const b in BOARDS) if (BOARDS[b][0].reduce((a, r) => a + r[1], 0) / 1024 === kb) return b;
+  return null;
+}
+// the board from an SMP_INFO answer (its size in KB, 7 bits a byte): set when known
+export function boardFromInfo(info) {
+  const b = info && info[0] === 2 ? boardOfKB(info[1] | info[2] << 7) : null;
+  if (b) setBoard(b);
+  return b;
+}
 // since 0.8 the factory set (the kits' drums, the instruments, the sweep, the vinyl) lives in the bank too: 12 entries
 // marked E_FACTORY (an entry's flags, byte 33), which its factory rows play and which are no user slots (sample.h)
 export const NFENT = 13, NENT = BANK_N + NFENT, E_FACTORY = 0x01;
@@ -311,7 +334,7 @@ export function lengthAt(nx, sr, rate) { return Math.trunc(nx * rate / sr); }
 
 // ---- the bank's layout (sampleio.user_bank)
 function regionStarts() { const out = []; let v = 0; for (const [, n] of REGIONS) { out.push(v); v += n; } return out; }
-const STARTS = regionStarts();
+let STARTS = regionStarts();
 function regionOf(v) {
   for (let r = 0; r < REGIONS.length; r++) if (STARTS[r] <= v && v < STARTS[r] + REGIONS[r][1]) return r;
   return REGIONS.length;
@@ -700,6 +723,7 @@ const BANK_SIZE_MAX = 0x36000;                    // 216 KB
 export async function readBank(link, onPart) {
   const info = await link.req(15, [0]);
   if (info[0] !== 2) throw new Error("This LOOM-8 is too old for this page. Update it from the install page, then connect again.");
+  boardFromInfo(info);                            // (the FM-1's windows, or the SMK-37's)
   if (!(info[5] >= 0)) throw new Error(DAMAGED);  // (cut short: no count)
   if (!info[5]) return null;
   let hdr;
