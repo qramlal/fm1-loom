@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """LOOM-8's build settings for the board (fm1.toml conf_gen: fm1-base's build runs this in app/ and reads what it
 prints over fm1.toml's own lines). The FM-1 (the default): nothing, fm1.toml as it is. The M-VAVE SMK-37
-(FM1B_BOARD=smk37, or board = "smk37" in fm1.toml; the Pro only: FM1B_MODEL other than pro is refused):
+(FM1B_BOARD=smk37, or board = "smk37" in fm1.toml; FM1B_MODEL pro (the default) or elite; an Elite gets a one-digit id_prefix):
 
   app_end          the FM-1's bigger app slot is not the SMK's (its app area is the board's, 0x4000..0x9CFFF)
   gen, resources   the resource region without the 909 cymbals (tools/gen_res.py --no-cymbals): the SMK's data area
@@ -38,10 +38,12 @@ if not any("gen_res.py {gen}" in s for s in steps):
 steps = [s.replace("gen_res.py {gen}", "gen_res.py --no-cymbals {gen}") for s in steps]
 
 model = os.environ.get("FM1B_MODEL") or setting("model") or "pro"
-if model != "pro":                              # (the Pro only: the port's target; the Elite's release identity is
-    raise SystemExit(f"board_conf.py: LOOM-8 on the SMK-37 is built for the Pro only, not {model!r}")   # over 20)
+if model not in ("pro", "elite"):               # (the Pro and the Elite: the port's targets)
+    raise SystemExit(f"board_conf.py: LOOM-8 on the SMK-37 is built for the Pro and the Elite, not {model!r}")
 
 print('app_end = ""')
+if model == "elite":                            # the package identity is 20 characters at most: "SMK-37 Elite_" leaves 7
+    print('id_prefix = "FM-1_1"')               # digits, so one prefix digit (dev SMK-37 Elite_100, release _1XXYYZZ)
 print("ble_central = false")
 if not os.environ.get("FM1B_MODEL") and not setting("model"):
     print('model = "pro"')

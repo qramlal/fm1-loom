@@ -1,6 +1,6 @@
 # LOOM-8 on the M-VAVE SMK-37
 
-LOOM-8 also builds for the M-VAVE SMK-37 Pro (only the Pro: tools/board_conf.py refuses the Elite and MKE-P37), on
+LOOM-8 also builds for the M-VAVE SMK-37 Pro and Elite (the same hardware; tools/board_conf.py refuses the MKE-P37), on
 fm1-base's SMK-37 board (`board = "smk37"`, felucca-bsp `boards/smk37/`). It is the same LOOM-8: this manual's pages,
 buttons and knobs work as they do on the FM-1. The SMK adds:
 
@@ -30,6 +30,8 @@ The SMK-37 keeps more of its flash for the stock firmware (its calibration, Blue
 
 ```
 FM1B_BOARD=smk37 ./build.sh                    # app/build/loom-smk37.fwsc and loom-smk37-res.bin (Pro)
+FM1B_BOARD=smk37 FM1B_MODEL=elite ./build.sh   # loom-smk37-elite.fwsc (identity SMK-37 Elite_1XXYYZZ: a one-digit
+                                               # id prefix, the identity being 20 characters at most)
 FM1B_BOARD=smk37 ./build.sh --host             # the simulator: app/build/host/loom-smk37_host
 ```
 
@@ -43,7 +45,7 @@ Part of an SMK-37's flash is unique to the unit (its key and pad calibration at 
 the procedure (the update loader's soft key into the mask-ROM bootloader, two reads with jl-uboot-tool, `trimdat`
 at 0xC1224) is in [genkigenki/fm1-to-smk37 docs/02-update-and-recovery.md](https://github.com/genkigenki/fm1-to-smk37/blob/main/docs/02-update-and-recovery.md).
 
-Then install `loom-smk37.fwsc` (fm1-base's `tools/fm1_install.py` or its installer page: the package is checked
+Then install `loom-smk37.fwsc` (an Elite: `loom-smk37-elite.fwsc`) (fm1-base's `tools/fm1_install.py` or its installer page: the package is checked
 against the connected model). The resource region isn't in the SMK's package (its update loader has none): the
 installer writes `loom-smk37-res.bin` after the update. Then add LOOM-8's sounds to the sample bank
 (`tools/loom_samples.py factory`, or the install page does it).

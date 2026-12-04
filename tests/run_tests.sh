@@ -169,6 +169,7 @@ done
 # (tests/smk37/pads.xy: steps 1, 5, 16 from pads 0, 4, 15; F3 on the keybed takes step 1 off; the playhead lit full).
 # Last: its build leaves app/build/gen as the SMK's (the next ./build.sh makes the FM-1's again)
 run smk37-package env FM1B_BOARD=smk37 ./build.sh
+run smk37-elite-package env FM1B_BOARD=smk37 FM1B_MODEL=elite ./build.sh --release 0.1
 run smk37-bank "$PY" tools/loom_samples.py build --board smk37 build/gen/smk37_bank.bin 'piano two=build/gen/wav/piano.wav:60%16k'
 run smk37-host env FM1B_BOARD=smk37 ./build.sh --host
 mkdir -p "$B/smk37"
