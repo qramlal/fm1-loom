@@ -70,6 +70,7 @@ const LOOM_SAMPLES = {
   async backup(link, onProgress = () => {}) {
     const info = await sbReq(link, 15, [0]);
     if (info[0] !== 2) throw new Error("This LOOM-8 is too old to back up its samples. Update it from the Install page.");
+    boardFromInfo(info);                             // (the FM-1's bank or the SMK-37's: loom_samples.js)
     if (!info[5]) { onProgress(1); return emptyBank(); }
     const hdr = await sbRead(link, 0, BANK_HDR);
     const h = parseHeader(hdr);
@@ -91,7 +92,11 @@ const LOOM_SAMPLES = {
     return b.count ? `${b.count} sample${b.count === 1 ? "" : "s"} (${Math.round(b.used / 1024)} KB)` : "no samples";
   },
   async restore(link, data, onProgress = () => {}) {
-    const b = bankOf(data);
+    let b = bankOf(data);                           // (a damaged section throws here, before anything is sent; one too
+    if (!b.big) {                                   // big for the board known so far is too big for any: the FM-1's
+      boardFromInfo(await sbReq(link, 15, [0]));    // bank is the largest) then checked against this board's windows
+      b = bankOf(data);
+    }
     if (b.big) throw new Error(`These samples take ${kb(b.used)} KB, more than the bank's ${kb(BANK_MAX_DATA)} KB.`);
     if (!b.count) {
       const r = await sbReq(link, 14, [0], 60000);

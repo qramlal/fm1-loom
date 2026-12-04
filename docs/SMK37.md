@@ -49,6 +49,14 @@ against the connected model). The resource region isn't in the SMK's package (it
 installer writes `loom-smk37-res.bin` after the update. Then add LOOM-8's sounds to the sample bank
 (`tools/loom_samples.py factory`, or the install page does it).
 
+## Going back to the stock firmware
+
+LOOM-8 keeps its samples and projects where the stock firmware keeps its settings and presets (0x9D000..0xBFFFF,
+0xC2000..0xE9FFF), and releases the stock firmware's marker sector at the first start. Install M-VAVE's own full
+package to go back: LOOM-8's data is lost, and the stock firmware starts with its defaults (the calibration,
+Bluetooth pairing and stock resources are never touched, so they come back as they were). Back up first
+(`tools/loom_samples.py backup`, fm1-base's backup page).
+
 ## Status
 
 Not yet run on a unit: fm1-base's SMK-37 layer is itself not confirmed on hardware (it follows Melodee's SMK port,
