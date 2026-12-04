@@ -1,6 +1,6 @@
 # LOOM-8 on the M-VAVE SMK-37
 
-LOOM-8 also builds for the M-VAVE SMK-37 Pro (and the Elite and MKE-P37, the same hardware under other names), on
+LOOM-8 also builds for the M-VAVE SMK-37 Pro (only the Pro: tools/board_conf.py refuses the Elite and MKE-P37), on
 fm1-base's SMK-37 board (`board = "smk37"`, felucca-bsp `boards/smk37/`). It is the same LOOM-8: this manual's pages,
 buttons and knobs work as they do on the FM-1. The SMK adds:
 
@@ -30,7 +30,6 @@ The SMK-37 keeps more of its flash for the stock firmware (its calibration, Blue
 
 ```
 FM1B_BOARD=smk37 ./build.sh                    # app/build/loom-smk37.fwsc and loom-smk37-res.bin (Pro)
-FM1B_BOARD=smk37 FM1B_MODEL=elite ./build.sh   # loom-smk37-elite.fwsc (MKE-P37: FM1B_MODEL=mke)
 FM1B_BOARD=smk37 ./build.sh --host             # the simulator: app/build/host/loom-smk37_host
 ```
 
