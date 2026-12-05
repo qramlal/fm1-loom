@@ -178,5 +178,7 @@ run smk37-pads sh -c "$B/host/loom-smk37_host tests/smk37/pads.xy $B/smk37 > $B/
     grep -c '^ *1: ' $B/smk37/pads.out | grep -qx 1 && \
     grep -q 'padleds: 3E172A 000000 000000 000000 3E172A .* 3E172A\$' $B/smk37/pads.out && \
     grep 'padleds:' $B/smk37/pads.out | tail -1 | grep -q F85CA8"
+# the faders, wheels and FADER BANK (tests/smk37/analog.xy: pickup, the bank, the mod wheel on 64..127, the bend)
+run smk37-analog sh -c "$B/host/loom-smk37_host tests/smk37/analog.xy $B/smk37 > $B/smk37/analog.out 2>&1"
 [ $FAIL -eq 0 ] && echo "all tests passed" || echo "TESTS FAILED"
 exit $FAIL

@@ -331,3 +331,68 @@ static void cc_out_scene(int n)               /* ui_frame: the scene playing cha
     if (proj.rsv[2] & SCENES_OUT)              /* its own switch: CC OUT does not govern this (SCENES OUT alone) */
         cc_out(0xC0 | CH_MASTER, n, 0);
 }
+
+#if PLAT_SMK37
+/* ---- the SMK-37's faders and mod wheel (fm1-base plat_fader, plat_wheel), each frame after MIDI in ----
+ * As CCs on their track would set them, by hand (recorded while recording, sent out with CC OUT on): the four faders
+ * the levels of tracks 1-4 (CC 7), or 5-8 after FADER BANK; the mod wheel CC 1 on the track the keys play, its
+ * travel on 64..127 (a synth's LFO amount from 0 to +100 %, 64 being none: the wheel at rest adds nothing; heard once
+ * the track's LFO is on; nothing on a kit or a MIDI track). Each takes over only once it reaches the value it would set
+ * (pickup), and lets go again when that value changes another way (a knob, a scene, a project), so nothing jumps.
+ * The pitch wheel bends in the interrupt (engine.c engine_smk_bend). */
+struct smk_pick { int16_t seen; int8_t t, got; uint16_t set; };
+static struct smk_pick smk_fad[4] = {{-1, -1, 0, 0}, {-1, -1, 0, 0}, {-1, -1, 0, 0}, {-1, -1, 0, 0}},
+                       smk_modw = {-1, -1, 0, 0};
+static uint8_t smk_fbank;                     /* 0: the faders on tracks 1-4, 1: on 5-8 */
+static uint32_t smk_btn;                      /* (FADER BANK: its press) */
+static int smk_now(int t, int p)              /* a parameter's value as its CC would read it */
+{
+    const tp_info_t *in = tp_info_par(p, proj.trk[t].par);
+    int hi = in->hi > 127 ? 127 : in->hi, x = proj.trk[t].par[p];
+    return cc_from(x > hi ? hi : x < in->lo ? in->lo : x, in->lo, hi);
+}
+static void smk_pick(struct smk_pick *k, int v, int t, int p, int cc, int lo)   /* v 0..127 onto CC values lo..127 */
+{
+    int d = v - k->seen, now, o, was;
+    if (k->seen < 0) {                        /* (the first reading: where it stands, nothing set) */
+        k->seen = (int16_t)v;
+        return;
+    }
+    if (t != k->t || proj.trk[t].par[p] != k->set) {   /* another track, or the value moved another way: let go */
+        k->t = (int8_t)t;
+        k->got = 0;
+    }
+    if (!d || ((d == 1 || d == -1) && v != 0 && v != 127))   /* (one count: the wiper's noise, except at an end) */
+        return;
+    now = smk_now(t, p);
+    o = lo + v * (127 - lo) / 127;
+    was = lo + k->seen * (127 - lo) / 127;
+    if (!k->got && ((was - now) * (o - now) <= 0 || (o - now <= 2 && now - o <= 2)))
+        k->got = 1;                           /* reached or crossed */
+    k->seen = (int16_t)v;
+    if (!k->got)
+        return;
+    cc_track(t, cc, o);
+    k->set = proj.trk[t].par[p];
+}
+static void smk_analog(void)
+{
+    const uint8_t hand = cc_hand;
+    const int rel = cc_rel;
+    uint32_t btn = plat_buttons();
+    int t = inst_trk();
+    if ((btn & ~smk_btn) >> B_FBANK & 1u) {
+        smk_fbank ^= 1u;
+        say("FADERS", smk_fbank ? "LEVELS T5-T8" : "LEVELS T1-T4");
+    }
+    smk_btn = btn;
+    cc_hand = 1;                              /* (by hand: as a knob, sent out with CC OUT on) */
+    cc_rel = 0;                               /* (a fader is a place, not a turn, whatever CC IN ENDLESS says) */
+    for (int f = 0; f < 4; f++)
+        smk_pick(&smk_fad[f], plat_fader(f), smk_fbank * 4 + f, TP_LEVEL, 7, 0);
+    if (!is_drum(t) && !is_midi(t))
+        smk_pick(&smk_modw, plat_wheel(PLAT_WHEEL_MOD), t, TP_LAMT, 1, 64);
+    cc_hand = hand;
+    cc_rel = rel;
+}
+#endif

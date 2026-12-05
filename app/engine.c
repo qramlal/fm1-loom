@@ -1074,6 +1074,22 @@ static void drain(void)
     cq_r = r;
     while (guard-- && plat_midi_in(&pkt, 0))         /* USB or the TRS jack */
         midi_in(pkt);
+#if PLAT_SMK37
+    {                                               /* the pitch wheel: +-2 semitones onto the bend of the track the
+                                                     * keys play (eng_midi_trk), as MIDI pitch bend on its channel; a
+                                                     * track left while bent is let go */
+        static int16_t bent;
+        static uint8_t bt;
+        int c = plat_wheel(PLAT_WHEEL_PITCH) * 200 / 8192, t = eng_midi_trk % NTRK;
+        if (t != bt && bent) {
+            bend_c[bt] = 0;
+            bent = 0;
+        }
+        bt = (uint8_t)t;
+        if (c != bent)
+            bend_c[t] = bent = (int16_t)c;
+    }
+#endif
 }
 
 /* the mix of one stretch between two events: the percussion group, the melodic group, the two

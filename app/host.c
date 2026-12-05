@@ -517,6 +517,8 @@ int app_expect(const char *what, int *got)
         *got = mix_keys((atoi(what + 4) - 1) & 7);
     else if (!strncmp(what, "mix", 3) && isnum(what + 3))    /* mixT: track T's channel: 0 on, 1 muted, 2 wet only */
         *got = proj.mixm[(atoi(what + 3) - 1) & 7];
+    else if (!strncmp(what, "bend", 4) && isnum(what + 4))   /* bendT: track T's bend now, cents (engine.c bend_c) */
+        *got = bend_c[(atoi(what + 4) - 1) & 7];
     else if (!strncmp(what, "epar", 4) && strchr(what, '.')) {   /* eparT.P: the engine's own value of a parameter
                                                      * (with the locks and the shared LFO on a kit) */
         int t = atoi(what + 4) - 1, p = param_of(strchr(what, '.') + 1);

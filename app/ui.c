@@ -172,6 +172,9 @@ static void undo_master(void);
 static void undo_arr(void);
 static void cc_in_drain(void);                    /* midicc.c: MIDI in's CCs, Program Changes, scene notes */
 static void cc_out_param(int trk, int p);         /* midicc.c: a parameter changed (sent when by hand, CC OUT on) */
+#if PLAT_SMK37
+static void smk_analog(void);                     /* midicc.c: the SMK-37's faders and mod wheel */
+#endif
 static void cc_out_master(int m);
 static void cc_out_scene(int n);                  /* midicc.c: the scene playing changed */
 static void cc_out_mutes(void);                   /* midicc.c: a track's mute changed: its CC 9 */
@@ -5167,6 +5170,10 @@ static void save_key(int k)
 static void input(void)
 {
     uint32_t btn = plat_buttons(), keys = tk_keys, ch, i;   /* (the keys as the tick saw them: app_tick) */
+#if PLAT_SMK37
+    btn &= (1u << B_KBANK) - 1u;                 /* (the SMK's KBANK, FBANK, LEFT and RIGHT are not page buttons:
+                                                  * FADER BANK is smk_analog's, the rest nothing yet) */
+#endif
     int32_t e, ev[NE];
     ch = btn ^ ui.btn;
     ui.btn = btn;
@@ -6248,6 +6255,9 @@ void ui_frame(void)
     }
     eng_midi_trk = (uint8_t)inst_trk();          /* channels 12-16's track, for midi_track() in the interrupt */
     cc_in_drain();                               /* MIDI in: the CC map, the scenes (midicc.c) */
+#if PLAT_SMK37
+    smk_analog();                                /* the faders, the mod wheel (midicc.c) */
+#endif
     sl_tick();                                   /* (a Program Change may have taken the Slices page away) */
     if (seq.rec && playing() && steps_page(ui.page) && is_seqt(sel_trk()) && !ui.held &&
         eng_step[sel_trk()] / 16 != ui.bar) {    /* live recording: the bar shown follows the playhead (the user,

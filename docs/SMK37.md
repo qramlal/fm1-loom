@@ -10,9 +10,15 @@ buttons and knobs work as they do on the FM-1. The SMK adds:
 | The 16 pads | the FM-1's 16 white keys in reading order (top row steps 1-8, bottom row 9-16), lit in the selected track's colour: what the FM-1's key lights show (steps on, the playhead, scenes, a kit's sounds) |
 | Buttons | the FM-1's 14 functions under the SMK's labels (fm1-base: FX, SCALE = SEL, CHORD = ENV, NOTE REPEAT = LFO, PARA = EDIT, GLOBE = GLO, PATCH = HOME, BT = SAVE, ARP, SEQ, SEQ PLAY, SEQ REC, OCTAVE -/+) |
 | Encoders | K6 SELECT, K7 ALGORITHM, K8 PRESETS, K1..K4 the FM-1's knobs, K5 the master volume |
+| Faders | the levels of tracks 1-4; FADER BANK switches them to tracks 5-8 (the screen says which). A fader takes over a level only once it reaches it, so nothing jumps after a scene, a project or a knob changed it |
+| Pitch wheel | bends the track the keys play by up to 2 semitones, as MIDI pitch bend on its channel does |
+| Mod wheel | the LFO amount of the track the keys play, from none (at rest) to +100 % (CC 1's value 64..127); only while that track's LFO is on, and not on a kit. It takes over the amount as the faders do |
 | TRS jack | MIDI OUT (what goes to the computer over USB) |
 
-Not yet: the outer keys (C3..E3, G#5..C6), the faders, the wheels and the pedal do nothing in LOOM-8 yet.
+The faders and the mod wheel act as their CCs would (CC 7, CC 1): recorded into the track's lane while recording,
+and sent out with CC OUT on. The pitch wheel is not recorded or sent.
+
+Not yet: the outer keys (C3..E3, G#5..C6), the pedal, KBANK, LEFT and RIGHT do nothing in LOOM-8 yet.
 
 ## What differs from the FM-1
 

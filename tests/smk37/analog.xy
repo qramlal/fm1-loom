@@ -1,0 +1,76 @@
+# The SMK-37's faders and wheels (app/midicc.c smk_analog, app/engine.c: the pitch wheel). Run on the SMK-37's
+# simulator (tests/run_tests.sh). Track 1 (a kit) and track 5 start at level 100.
+wait 600
+# fader 1 on track 1's level: it takes over only once it reaches the level (pickup)
+fader 0 50
+wait 40
+expect epar1.level 100
+fader 0 110
+wait 40
+expect epar1.level 110
+fader 0 64
+wait 40
+expect epar1.level 64
+# FADER BANK: fader 1 on track 5; track 5 waits for it too, track 1 keeps its 64
+tap FBANK
+wait 40
+fader 0 70
+wait 40
+expect epar5.level 100
+fader 0 127
+wait 40
+expect epar5.level 127
+expect epar1.level 64
+# back on tracks 1-4: fader 1 stands at 127, track 1 at 64: no jump until it comes down to 64
+tap FBANK
+wait 40
+fader 0 120
+wait 40
+expect epar1.level 64
+fader 0 40
+wait 40
+expect epar1.level 40
+# the mod wheel on the LFO amount of the track the keys play (track 3, a synth: a kit has none), its travel on
+# 64..127 (none to +100 %): it takes over once it reaches the amount, as the faders do
+track 3
+wait 60
+param 3 ltype 1                # (its LFO on: wave; with the LFO off there is no amount to set)
+param 3 lamt 90
+wait 40
+wheel mod 30
+wait 40
+expect epar3.lamt 90
+wheel mod 100
+wait 40
+expect epar3.lamt 113
+wheel mod 0
+wait 40
+expect epar3.lamt 64
+# on a kit (track 1): nothing
+track 1
+wait 60
+wheel mod 127
+wait 40
+expect epar1.lamt 64
+# the pitch wheel: +-2 semitones on the track the keys play, back to 0 at rest; a track left while bent is let go
+track 3
+wait 60
+wheel pitch 8191
+wait 20
+expect bend3 199
+wheel pitch -8192
+wait 20
+expect bend3 -200
+track 4
+wait 60
+expect bend3 0
+wheel pitch 0
+wait 20
+expect bend4 0
+# FADER BANK is not a page button: an open list stays open
+tap SEL
+wait 60
+expect listopen 1
+tap FBANK
+wait 60
+expect listopen 1
