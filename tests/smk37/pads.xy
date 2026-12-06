@@ -19,7 +19,7 @@ wait 60
 steps 1 1
 padleds
 shot smk_pads.png
-# the keybed's own F3 (key37 5, the FM-1's key 0) still toggles step 1, as on the FM-1: off again
+# the keybed's F3 (key37 5) plays a note now, not the FM-1's key 0: step 1 stays as it was
 key37 5 down 100
 wait 30
 key37 5 up

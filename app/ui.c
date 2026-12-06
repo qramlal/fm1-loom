@@ -1837,7 +1837,7 @@ static int key_plays(int k, int *tr, int *nt);
 /* The SMK-37's 16 pads are the FM-1's 16 white keys F3..G5 in reading order: pads 0..7 the top row (steps 1-8), 8..15
  * the bottom (9-16), for hits and lights alike (smk_pad_lights; genkigenki/fm1-to-smk37 docs/06-mapping-patterns.md,
  * "Steps in reading order"). A pad held is its white key held, so every page's tiles (the steps, the scenes, a kit's
- * sounds, the throws) are on the pads, lit; the keybed's keys keep their job too, as on the FM-1. Read in the tick
+ * sounds, the throws) are on the pads, lit; the keybed only plays notes (smk_keybed_tick). Read in the tick
  * (the timer interrupt): plat_pads is the scan's held state, a plain read (its edges are not: never taken here) */
 static uint32_t smk_pad_keys(void)
 {
@@ -1847,13 +1847,62 @@ static uint32_t smk_pad_keys(void)
             k |= 1u << WHITE_K[i];
     return k;
 }
+/* The SMK-37's keybed: all 37 keys play notes, C3..C6 (MIDI 48..84 at octave 0; OCTAVE -/+ move them as they move
+ * the FM-1's keys, so the middle 27 sound where the FM-1's do), at the key's velocity, on the track the keys play
+ * (eng_midi_trk: inst_trk), on every page, as a MIDI keyboard would: through the engine (heard, recorded live while
+ * recording, sent out with NOTES on), and to the main loop's key_midi for step record and chord mode
+ * (midicc.c smk_analog). A kit: its sounds on the middle 27 keys as on the FM-1 (key_sound), nothing on the outer
+ * ten. The keys no longer reach the FM-1's key path: the white keys' tiles are the pads', the black keys' (Arrange's
+ * mutes, a kit's sound picks) have no control on the SMK for now (the user, 2026-12-06). Read in the tick */
+#define SMK_KQ 32u
+static volatile uint32_t smk_kq[SMK_KQ];      /* (tick -> main loop) a press or release: TK_PACK - 1, on << 16, vel << 17 */
+static volatile uint8_t smk_kq_w, smk_kq_r;
+static uint16_t smk_kon[NKEYS37];             /* (tick) what each key's press played, TK_PACK; 0 none */
+static void smk_keybed_tick(void)
+{
+    static uint64_t was;
+    uint64_t now = plat_keys37(), ch = now ^ was;
+    was = now;
+    for (int k = 0; ch; k++, ch >>= 1) {
+        int on = (int)(now >> k & 1u), v = 0;
+        uint16_t r;
+        if (!(ch & 1u))
+            continue;
+        if (on) {
+            int t = eng_midi_trk % NTRK, n;
+            if (is_drum(t))
+                n = k >= 5 && k < 5 + NKEYS ? key_sound(k - 5) : -1;
+            else
+                n = 48 + k + ui.oct * 12;
+            if (n < 0 || n > 127) {
+                smk_kon[k] = 0;
+                continue;
+            }
+            v = plat_key_vel(k);
+            if (v < 1)
+                v = 100;
+            smk_kon[k] = r = TK_PACK(t, n);
+        } else {
+            if (!(r = smk_kon[k]))
+                continue;
+            smk_kon[k] = 0;
+        }
+        engine_key((r - 1u) >> 8, (r - 1u) & 0xFFu, on, v);
+        if ((uint8_t)(smk_kq_w - smk_kq_r) < SMK_KQ) {
+            smk_kq[smk_kq_w % SMK_KQ] = (uint32_t)(r - 1u) | (uint32_t)on << 16 | (uint32_t)v << 17;
+            smk_kq_w = (uint8_t)(smk_kq_w + 1u);
+        }
+    }
+}
 #endif
 void app_tick(void)
 {
     static uint32_t was;
-    uint32_t now = plat_keys(), ch;
 #if PLAT_SMK37
-    now |= smk_pad_keys();
+    uint32_t now = smk_pad_keys(), ch;       /* (the FM-1's keys: the pads alone; the keybed plays notes) */
+    smk_keybed_tick();
+#else
+    uint32_t now = plat_keys(), ch;
 #endif
     ch = now ^ was;
     was = now;

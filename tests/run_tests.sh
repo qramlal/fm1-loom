@@ -166,7 +166,7 @@ for sc in weavepage weavetrack modtrack; do
 done
 # the SMK-37 (docs/SMK37.md): its package builds with every check (the flash map, the SRAM's margin), its sample bank
 # tool lays the factory set out in its windows, and its simulator plays the pads as the white keys, lit
-# (tests/smk37/pads.xy: steps 1, 5, 16 from pads 0, 4, 15; F3 on the keybed takes step 1 off; the playhead lit full).
+# (tests/smk37/pads.xy: steps 1, 5, 16 from pads 0, 4, 15; F3 on the keybed plays a note, the step stays; the playhead lit full).
 # Last: its build leaves app/build/gen as the SMK's (the next ./build.sh makes the FM-1's again)
 run smk37-package env FM1B_BOARD=smk37 ./build.sh
 run smk37-elite-package env FM1B_BOARD=smk37 FM1B_MODEL=elite ./build.sh --release 0.1
@@ -175,9 +175,11 @@ run smk37-host env FM1B_BOARD=smk37 ./build.sh --host
 mkdir -p "$B/smk37"
 run smk37-pads sh -c "$B/host/loom-smk37_host tests/smk37/pads.xy $B/smk37 > $B/smk37/pads.out 2>&1 && \
     grep -A4 'track 1 pattern 1' $B/smk37/pads.out | head -4 | grep -q '^ *16:' && \
-    grep -c '^ *1: ' $B/smk37/pads.out | grep -qx 1 && \
+    grep -c '^ *1: ' $B/smk37/pads.out | grep -qx 2 && \
     grep -q 'padleds: 3E172A 000000 000000 000000 3E172A .* 3E172A\$' $B/smk37/pads.out && \
     grep 'padleds:' $B/smk37/pads.out | tail -1 | grep -q F85CA8"
+# the keybed: all 37 keys play notes (tests/smk37/keys.xy: both ends sound on a synth, the outer keys silent on a kit)
+run smk37-keys sh -c "$B/host/loom-smk37_host tests/smk37/keys.xy $B/smk37 > $B/smk37/keys.out 2>&1"
 # the faders, wheels and FADER BANK (tests/smk37/analog.xy: pickup, the bank, the mod wheel on 64..127, the bend)
 run smk37-analog sh -c "$B/host/loom-smk37_host tests/smk37/analog.xy $B/smk37 > $B/smk37/analog.out 2>&1"
 [ $FAIL -eq 0 ] && echo "all tests passed" || echo "TESTS FAILED"

@@ -6,8 +6,9 @@ buttons and knobs work as they do on the FM-1. The SMK adds:
 
 | SMK-37 | LOOM-8 |
 | --- | --- |
-| The middle 27 keys (F3..G5) | the FM-1's keys: notes, and the tiles on the step, scene, mix and throw pages |
+| The 37 keys (C3..C6) | notes, on every page, on the track the keys play, at the key's velocity: the middle 27 sound where the FM-1's keys do, and OCTAVE -/+ move all of them. Recorded live while recording; step record and chord mode take them as they take a MIDI keyboard's. On a kit, its sounds on the middle 27 keys as on the FM-1 and nothing on the outer ten |
 | The 16 pads | the FM-1's 16 white keys in reading order (top row steps 1-8, bottom row 9-16), lit in the selected track's colour: what the FM-1's key lights show (steps on, the playhead, scenes, a kit's sounds) |
+| (the FM-1's 11 black keys) | nothing yet: their tile jobs (Arrange's mutes, a kit's sound picks, some throws) have no control on the SMK |
 | Buttons | the FM-1's 14 functions under the SMK's labels (fm1-base: FX, SCALE = SEL, CHORD = ENV, NOTE REPEAT = LFO, PARA = EDIT, GLOBE = GLO, PATCH = HOME, BT = SAVE, ARP, SEQ, SEQ PLAY, SEQ REC, OCTAVE -/+) |
 | Encoders | K6 SELECT, K7 ALGORITHM, K8 PRESETS, K1..K4 the FM-1's knobs, K5 the master volume |
 | Faders | the levels of tracks 1-4; FADER BANK switches them to tracks 5-8 (the screen says which). A fader takes over a level only once it reaches it, so nothing jumps after a scene, a project or a knob changed it |
@@ -18,7 +19,7 @@ buttons and knobs work as they do on the FM-1. The SMK adds:
 The faders and the mod wheel act as their CCs would (CC 7, CC 1): recorded into the track's lane while recording,
 and sent out with CC OUT on. The pitch wheel is not recorded or sent.
 
-Not yet: the outer keys (C3..E3, G#5..C6), the pedal, KBANK, LEFT and RIGHT do nothing in LOOM-8 yet.
+Not yet: the pedal, KBANK, LEFT and RIGHT do nothing in LOOM-8 yet, and the FM-1's black-key jobs have no control.
 
 ## What differs from the FM-1
 

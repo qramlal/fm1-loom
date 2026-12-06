@@ -1,0 +1,30 @@
+# The SMK-37's keybed (app/ui.c smk_keybed_tick): all 37 keys play notes on the track the keys play, C3..C6,
+# on every page; on a kit, its sounds on the middle 27 keys and nothing on the outer ten. Run on the SMK-37's
+# simulator (tests/run_tests.sh).
+wait 600
+# track 3 (a synth): the lowest key (C3) and the highest (C6) both sound, and let go
+track 3
+wait 60
+key37 0 down 100
+wait 40
+expect voices 1
+key37 36 down 90
+wait 40
+expect voices 2
+key37 0 up
+key37 36 up
+wait 200
+expect keysheld 0
+# track 1 (a kit): an outer key plays nothing, a middle one (F#3, the FM-1's first black key) its sound
+track 1
+wait 60
+key37 0 down 100
+wait 40
+key37 0 up
+wait 40
+expect drumhits 0
+key37 6 down 100
+wait 40
+key37 6 up
+wait 40
+expect drumhits 1

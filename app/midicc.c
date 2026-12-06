@@ -333,7 +333,8 @@ static void cc_out_scene(int n)               /* ui_frame: the scene playing cha
 }
 
 #if PLAT_SMK37
-/* ---- the SMK-37's faders and mod wheel (fm1-base plat_fader, plat_wheel), each frame after MIDI in ----
+/* ---- the SMK-37's faders and mod wheel (fm1-base plat_fader, plat_wheel), and the keybed's notes for the main
+ * loop, each frame after MIDI in ----
  * As CCs on their track would set them, by hand (recorded while recording, sent out with CC OUT on): the four faders
  * the levels of tracks 1-4 (CC 7), or 5-8 after FADER BANK; the mod wheel CC 1 on the track the keys play, its
  * travel on 64..127 (a synth's LFO amount from 0 to +100 %, 64 being none: the wheel at rest adds nothing; heard once
@@ -386,6 +387,13 @@ static void smk_analog(void)
         say("FADERS", smk_fbank ? "LEVELS T5-T8" : "LEVELS T1-T4");
     }
     smk_btn = btn;
+    while (smk_kq_r != smk_kq_w) {            /* the keybed's notes (ui.c smk_keybed_tick): step record, chord mode,
+                                               * the chord memory, as a MIDI keyboard's on the track's channel */
+        uint32_t e = smk_kq[smk_kq_r % SMK_KQ];
+        int kt = (int)(e >> 8 & 0xFFu);
+        smk_kq_r = (uint8_t)(smk_kq_r + 1u);
+        key_midi(tp_midi_ch(proj.trk[kt].par, kt), (int)(e & 0xFFu), (int)(e >> 16 & 1u), (int)(e >> 17 & 0x7Fu));
+    }
     cc_hand = 1;                              /* (by hand: as a knob, sent out with CC OUT on) */
     cc_rel = 0;                               /* (a fader is a place, not a turn, whatever CC IN ENDLESS says) */
     for (int f = 0; f < 4; f++)
