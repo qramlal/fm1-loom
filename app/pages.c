@@ -376,7 +376,7 @@ static int pick_sets(int a)
     case A_SCENE_AT: case A_AUTOSAVE: case A_MIDI_OUT: case A_MIDI_CH: case A_LOOP_FREE: case A_CC_OUT: case A_SCENES_OUT: case A_MIDI_CC:
     case A_USB_HOST: case A_KIT_FILTER: case A_CC_IN: case A_MOD_VIEW: case A_CPU:
     case A_MOD_TRK: case A_MOD_PG: case A_MOD_KNOB: case A_MOD_KIND: case A_MOD_TTRK: case A_MOD_TPG: case A_MOD_TKNOB:
-    case A_K1LEVEL: case A_KSWTO: case A_LOOP_LEAD: case A_RISE: case A_TAIL: case A_TEMPO:
+    case A_K1LEVEL: case A_KSWTO: case A_LOOP_LEAD: case A_RISE: case A_TAIL: case A_TEMPO: case A_KIT:
 #if APP_CHORDS
     case A_KEYS: case A_CH_LAYOUT: case A_CH_QUANT:
 #endif

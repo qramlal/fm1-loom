@@ -719,7 +719,7 @@ The x models and clang use up to twice as much of the FM-1's time as a voice of 
 On every sound page of a drum track, press a black key to choose the key the knobs edit. On **EDIT**'s pages, the white keys then put that key on the bar's steps, just as on Steps. Tap a white key to add the key to that step, tap again to take it off, and the white keys light where it plays. That way you can shape a sound and write it without leaving the page. To lock a knob on a step, hold its white key and turn the knob, and the key goes on the step if it wasn't there already. To clear the lock, hold **SEL** and turn the knob. To play the kit on the white keys instead, hold **EDIT**, or record.
 Turn **SELECT** for the Sound page, and once more for the Sends page, which has the shown key's sends to FX I and FX II. The Sound page has the model, random (a variation on every hit), pan, and volume in dB, and you set the play mode on its **SEL** list: one-shot, gated, loop, or choke group 1 to 3. When you change a key's model, the new model starts from its own knob settings. COPY DRUM copies the drum on the key shown, and PASTE DRUM puts it on another key, in this kit or another. It copies the model, knobs, envelope, filter and sends, which makes it a quick way to start two snares tuned apart. On **ENV**, the **SEL** list has the sound's filter type (SOUND FILTER) and the kit's bus filter (KIT FILTER, on or off) on all four pages.
 
-You can load and save whole kits. On a kit track, **EDIT**'s **SEL** list has **KIT** and **SAVE KIT**. Use KIT to load a whole kit onto the track. You get its eleven keys with all their settings, plus the kit's envelope, filter, LFO and inserts, while the track's level, pan, player and MIDI OUT stay as they are. LOOM-8 comes with eleven kits, named for fibers and cloth:
+You can load and save whole kits. On a kit track, **EDIT**'s **SEL** list has **KIT** and **SAVE KIT**. Turn **ALGORITHM** on KIT to load a whole kit onto the track: each kit loads as you reach it, so you hear it at once, and **SEL** closes the list. Undo takes the last kit back, and empty user slots are passed over. You get its eleven keys with all their settings, plus the kit's envelope, filter, LFO and inserts, while the track's level, pan, player and MIDI OUT stay as they are. LOOM-8 comes with eleven kits, named for fibers and cloth:
 
 - **Loom** is the kit a new project starts with.
 - **Nylon** uses the x models throughout.
@@ -1533,8 +1533,8 @@ No. Loom FM-1 is a different firmware by another author, with a similar name. LO
 
 ## Chords
 
-Orchestr8 can turn the keys of any melodic track into chord buttons. This is CoralFlower's chord playing, by
-FicusFicusov. Choose the track, press **EDIT**, then **SEL**. Under *keys*, set **KEYS** to *chords* with
+On the SMK-37, LOOM-8 can turn the keys of any melodic track into chord buttons (Orchestr8's chord mode: CoralFlower's chord playing, by
+FicusFicusov). Choose the track, press **EDIT**, then **SEL**. Under *keys*, set **KEYS** to *chords* with
 **ALGORITHM**. Two more rows appear:
 
 - **CHORD LAYOUT**:

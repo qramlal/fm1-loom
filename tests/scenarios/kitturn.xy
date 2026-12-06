@@ -1,0 +1,23 @@
+# KIT loads as ALGORITHM turns (from Orchestr8 4b82d64), so each kit is heard at once: no SEL needed, and SEL then
+# only leaves the list. Nylon is the x models (kits.xy).
+wait 300
+listen
+expect trk 1
+tap EDIT
+expect page Engine
+expect par1.d1.model 0
+tap SEL
+row KIT
+turn ALGO 1
+wait 40
+said KIT Nylon
+expect par1.d1.model 11
+expect par1.engine 8
+turn ALGO 2
+wait 40
+said KIT Wire
+expect par1.engine 8
+tap SEL
+wait 40
+expect listopen 0
+expect page Engine

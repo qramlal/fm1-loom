@@ -3630,6 +3630,7 @@ static int list_pickable(int r) { return lst.row[r].kind != LK_NOTE && lst.row[r
 static const uint8_t EG_ORDER[NENGINE] = {EG_KNIT, EG_RAYON, EG_JACQUARD, EG_BELLOWS, EG_TARTAN, EG_CANE,
                                           EG_LACE, EG_VOILE, EG_SAMPLE, EG_SLICE, EG_TULLE, EG_DRUMLINE, EG_ACID,
                                           EG_MIDI};
+static void act_kit(int k);                      /* (KIT loads as it turns: list_change_do; below) */
 static int eg_step(int e, int d)
 {
     int i = 0;
@@ -3757,7 +3758,12 @@ static void list_change_do(int32_t e)
         }
         case A_PRESET: ui.pick_preset = (uint16_t)((ui.pick_preset + d + NPRESETS) % (NPRESETS ? NPRESETS : 1)); break;
         case A_SAVE_PRESET: ui.pick_slot = (uint8_t)((ui.pick_slot + d + NUSER_PRESETS) % NUSER_PRESETS); break;
-        case A_KIT: ui.pick_kit = (uint8_t)((ui.pick_kit + d + NKITS) % NKITS); break;
+        case A_KIT:                              /* (Orchestr8 4b82d64: each kit loads as it is turned to, so it is
+                                                  * heard at once; an empty user slot is passed over, not loaded) */
+            ui.pick_kit = (uint8_t)((ui.pick_kit + d + NKITS) % NKITS);
+            if (ui.pick_kit < NFKITS || user_kit_name[ui.pick_kit - NFKITS][0])
+                act_kit(ui.pick_kit);
+            break;
         case A_SAVE_KIT: ui.pick_kslot = (uint8_t)((ui.pick_kslot + d + NUSER_KITS) % NUSER_KITS); break;
         case A_SAVE_TO: ui.pick_save = (uint8_t)((ui.pick_save + d + NPROJ) % NPROJ); break;
         case A_USB_AUDIO: {                           /* follows knob, full, stereo */
@@ -5118,7 +5124,6 @@ static void action_run(int a)
         break;
     case A_SCRAMBLE: act_scramble(); say("SCRAMBLED", 0); break;
     case A_SAVE_PRESET: act_save_preset(ui.pick_slot % NUSER_PRESETS); return;
-    case A_KIT: act_kit(ui.pick_kit % NKITS); break;
     case A_SAVE_KIT: act_save_kit(ui.pick_kslot % NUSER_KITS); return;
     case A_INIT:
         undo_sound(sel_trk());
@@ -5133,7 +5138,7 @@ static void action_run(int a)
     case A_MIDI_OUT: case A_MIDI_CH: case A_LOOP_FREE: case A_CC_OUT: case A_SCENES_OUT: case A_MIDI_CC: case A_USB_HOST:
     case A_KIT_FILTER:
     case A_CC_IN: case A_MOD_VIEW: case A_CPU: case A_SLOT_X1: case A_SLOT_X2: case A_SLOT_X3: case A_SLOT_X4:
-    case A_K1LEVEL: case A_KSWTO: case A_LOOP_LEAD: case A_RISE: case A_TAIL: case A_TEMPO:
+    case A_K1LEVEL: case A_KSWTO: case A_LOOP_LEAD: case A_RISE: case A_TAIL: case A_TEMPO: case A_KIT:
 #if APP_CHORDS
     case A_KEYS: case A_CH_LAYOUT: case A_CH_QUANT:
 #endif

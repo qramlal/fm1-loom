@@ -24,13 +24,13 @@ tap SEL
 wait 40
 said K4 fourth
 expect par1.d1.model 11
-# K5: empty
+# K5: empty, passed over as KIT turns (it loads each kit it reaches): K4 stays
 tap SEL
 row KIT
 turn ALGO 1
 tap SEL
-wait 40
-said NO KIT
+wait 300
+expect par1.d1.model 11
 # into K8 (SAVE KIT: seven on from K1; empty, no question)
 param 1 d2.model 12
 tap SEL
