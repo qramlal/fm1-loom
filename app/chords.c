@@ -81,7 +81,7 @@ static void chords_apply(int srec)
     /* HOLD tapped off and the chord gone: the track's hold player keeps what it was given (its own latch) and would
      * ring on, so its notes go too (the user, 2026-12-03: "the hold not releasing on chords") */
     if (chs_hold && !o->hold && !n && proj.trk[chs_trk].par[TP_PLAYER] % NPL == PL_HOLD)
-        engine_keys_off(chs_trk);
+        engine_track_off(chs_trk);   /* (engine_keys_off now keeps a held player's notes) */
     chs_hold = o->hold;
     if (n && !o->single) {
         cf_spell_t sp;
