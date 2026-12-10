@@ -334,7 +334,7 @@ enum { A_CLEAR_NOTES, A_CLEAR_LOCKS, A_CLEAR_BOTH, A_COPY_PAT, A_PASTE_PAT, A_RO
        A_COPY_SOUND, A_PASTE_SOUND, A_COPY_KEY, A_PASTE_KEY, A_COPY_SCENE, A_PASTE_SCENE, A_DUP_SLOT, A_KIT_FILTER,
        A_SHIFT, A_LARGE_TYPE, A_CC_IN, A_MOD_VIEW, A_CPU,
 #if APP_CHORDS
-       A_KEYS, A_CH_LAYOUT, A_CH_QUANT,
+       A_KEYS, A_CH_LAYOUT, A_CH_QUANT, A_CH_KEYMODE, A_CH_SCALE, A_CH_VOICING, A_CH_PROG,   /* (chords_set's order) */
 #endif
        A_PROJ1, A_PROJ2, A_PROJ3,
        A_MOD_LANE, A_MOD_REMOVE, A_MOD_CLEAR, A_MOD_TRK, A_MOD_PG, A_MOD_KNOB, A_MOD_ADD, A_MOD_LEARN,
@@ -356,7 +356,7 @@ static const char *const ACTION_NAME[NACTIONS] = {
     "COPY SCENE", "PASTE SCENE", "DUPLICATE SLOT", "KIT FILTER", "SHIFT NOTES", "LARGE TYPE", "CC IN",
     "MOD VIEW", "CPU",
 #if APP_CHORDS
-    "KEYS", "CHORD LAYOUT", "QUANTIZE",
+    "KEYS", "CHORD LAYOUT", "QUANTIZE", "KEY MODE", "CHORD SCALE", "VOICING", "PROGRESSION",
 #endif
     "PROJ 1", "PROJ 2", "PROJ 3", "LANE", "REMOVE LANE", "CLEAR LANE", "TRACK", "PAGE", "KNOB",
     "ADD LANE", "LEARN", "SHAPE", "TARGET TRACK", "TARGET PAGE", "TARGET KNOB", "LEARN TARGET", "FX I", "FX II", "OSC 1 LEVEL", "SWEEP TO", "EXTRA 1", "EXTRA 2", "EXTRA 3", "EXTRA 4",
@@ -378,7 +378,7 @@ static int pick_sets(int a)
     case A_MOD_TRK: case A_MOD_PG: case A_MOD_KNOB: case A_MOD_KIND: case A_MOD_TTRK: case A_MOD_TPG: case A_MOD_TKNOB:
     case A_K1LEVEL: case A_KSWTO: case A_LOOP_LEAD: case A_RISE: case A_TAIL: case A_TEMPO: case A_KIT:
 #if APP_CHORDS
-    case A_KEYS: case A_CH_LAYOUT: case A_CH_QUANT:
+    case A_KEYS: case A_CH_LAYOUT: case A_CH_QUANT: case A_CH_KEYMODE: case A_CH_SCALE: case A_CH_VOICING: case A_CH_PROG:
 #endif
         return 1;
     default:
@@ -388,14 +388,17 @@ static int pick_sets(int a)
 /* a MIDI track's eight rows of A_MIDI_CC: each knob's CC (ui.c list_midi_knob reads the digit back) */
 static const char *const MIDI_CC_ROW[8] = {"KNOB 1 CC", "KNOB 2 CC", "KNOB 3 CC", "KNOB 4 CC", "KNOB 5 CC",
                                            "KNOB 6 CC", "KNOB 7 CC", "KNOB 8 CC"};
+#if APP_CHORDS
+static const char *orc_list_val(int trk, int w);   /* (orchid.c: an orchid row's value, KEY MODE .. PROGRESSION) */
+#endif
 /* the weave's ways (pattern.h WV_*): what this pattern keeps of itself */
 static const char *const WEAVE_NAME[NWV] = {"bars", "steps", "rhythm", "pitch"};
 #if APP_CHORDS
-#define LIST_ROWS 46
+#define LIST_ROWS 49
 #else
 #define LIST_ROWS 42
 #endif
-/* LIST_ROWS (HOME's, EDIT's: their pages' knobs, their actions, the sections' names; knit's the longest: 42 since Play 2's GROUP, and 4 more for the chords' KEYS rows, chords.c) */
+/* LIST_ROWS (HOME's, EDIT's: their pages' knobs, their actions, the sections' names; knit's the longest: 42 since Play 2's GROUP, and 7 more for the chords' KEYS rows, chords.c: orchid's) */
 #define LIST_SHOWN 10                 /* rows of LIST_RH on the screen (a section's name is LIST_HH) */
 #define LIST_RH (LARGE ? 26 : 20)     /* (large type: taller rows, about seven on the screen) */
 #define LIST_HH (LARGE ? 20 : 14)
@@ -3837,8 +3840,13 @@ static void list_sound(int trk)
         if (proj.trk[trk].rsv[3] & 0x02u) {
             static const char *const LAY[4] = {"top lock", "top", "side lock", "side"};
             static const char *const QN[4] = {"basic", "full", "off", "basic"};
-            list_add(ACTION_NAME[A_CH_LAYOUT], LAY[proj.trk[trk].rsv[3] >> 2 & 3u], LK_PICK, A_CH_LAYOUT);
-            list_add(ACTION_NAME[A_CH_QUANT], QN[proj.trk[trk].rsv[3] >> 4 & 3u], LK_PICK, A_CH_QUANT);
+            const int orch = (proj.trk[trk].rsv[3] & 0x40u) != 0;   /* (chords.c CH_ORC: orchid.c) */
+            list_add(ACTION_NAME[A_CH_LAYOUT], orch ? "orchid" : LAY[proj.trk[trk].rsv[3] >> 2 & 3u], LK_PICK, A_CH_LAYOUT);
+            if (!orch)
+                list_add(ACTION_NAME[A_CH_QUANT], QN[proj.trk[trk].rsv[3] >> 4 & 3u], LK_PICK, A_CH_QUANT);
+            else
+                for (int w = 0; w < 4; w++)
+                    list_add(ACTION_NAME[A_CH_KEYMODE + w], orc_list_val(trk, w), LK_PICK, (uint8_t)(A_CH_KEYMODE + w));
         }
 #endif
         if (is_midi(trk)) {                          /* its knobs' CCs (its notes always go out: no MIDI OUT) */

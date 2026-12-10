@@ -1,0 +1,233 @@
+# The SMK-37's orchid chord layout (app/orchid.c, ChoralRoot's chord playing): a chord track's CHORD LAYOUT set to
+# orchid; every key a root at its own pitch (C3 = 48), the pads the chord block on the play pages:
+#   DIM MIN MAJ SUS | KEY PROG PROG- PROG+      (pads 0..7)
+#   6   m7  M7  9   | LOCK VOIC- VOIC+ HOLD     (pads 8..15)
+# Chords, Key Mode in the conductor's C major, the voicing, LOCK, HOLD, a progression, step record, kept over a restart.
+wait 200
+projnew
+wait 200
+spin ALGO 2
+expect trk 3
+tap EDIT
+tap SEL
+wait 100
+row KEYS
+turn ALGO 1
+wait 50
+rowval KEYS = chords
+row CHORD LAYOUT
+turn ALGO -1
+wait 50
+rowval CHORD LAYOUT = orchid
+norow QUANTIZE
+rowval KEY MODE = off
+rowval CHORD SCALE = conductor's
+rowval VOICING = 0
+rowval PROGRESSION = off
+shot orchid_list.png
+tap HOME
+wait 100
+listen
+# no pad: a single note at the key's pitch
+key37 12 down
+wait 50
+expect chordn 1
+expect chord0 60
+key37 12 up
+wait 50
+expect chordn 0
+# MAJ held, C4: C major
+pad 2 down
+key37 12 down
+wait 50
+expect chordn 3
+expect chord0 60
+expect chord1 64
+expect chord2 67
+said CHORD C
+shot orchid_c_major.png
+key37 12 up
+pad 2 up
+wait 50
+expect chordn 0
+# MIN + m7, D4: Dm7; two roots held sound together
+pad 1 down
+pad 9 down
+key37 14 down
+wait 50
+expect chordn 4
+expect chord0 62
+expect chord3 72
+said CHORD Dm7
+key37 14 up
+pad 9 up
+key37 7 down
+wait 50
+expect chordn 3
+expect chord0 55
+expect chord1 58
+key37 0 down
+wait 50
+expect chordn 5
+expect chord0 48
+key37 7 up
+key37 0 up
+pad 1 up
+wait 50
+expect chordn 0
+# KEY: Key Mode, the conductor's C major: D plays Dm, C# a sus chord on C
+pad 4 down
+pad 4 up
+wait 50
+said KEY MODE major
+key37 14 down
+wait 50
+expect chordn 3
+expect chord0 62
+expect chord1 65
+expect chord2 69
+key37 14 up
+key37 13 down
+wait 50
+expect chord0 60
+expect chord1 65
+expect chord2 67
+key37 13 up
+# VOIC+: the lowest note an octave up (C: E G C)
+pad 14 down
+pad 14 up
+wait 50
+expect orcvoicing 1
+key37 12 down
+wait 50
+expect chord0 64
+expect chord1 67
+expect chord2 72
+key37 12 up
+pad 13 down
+pad 13 up
+wait 50
+expect orcvoicing 0
+# LOCK: MIN tapped latches minor; G plays Gm with no pad down; 6 tapped adds the 6th; MIN again alone: off
+pad 12 down
+pad 12 up
+expect orclock 1
+pad 1 down
+pad 1 up
+wait 50
+expect orclq 2
+key37 7 down
+wait 50
+expect chordn 3
+expect chord1 58
+key37 7 up
+pad 8 down
+pad 8 up
+wait 50
+expect orclext 1
+key37 7 down
+wait 50
+expect chordn 4
+expect chord3 64
+key37 7 up
+pad 1 down
+pad 1 up
+wait 50
+expect orclq 0
+expect orclext 1
+shot orchid_lock.png
+pad 12 down
+pad 12 up
+expect orclock 0
+expect orclext 0
+# HOLD: the chord stays after the key goes up; a new root replaces it; HOLD again stops it
+pad 15 down
+pad 15 up
+expect orchold 1
+key37 12 down
+wait 50
+key37 12 up
+wait 50
+expect chordn 3
+key37 14 down
+key37 14 up
+wait 50
+expect chordn 3
+expect chord0 62
+pad 15 down
+pad 15 up
+wait 50
+expect orchold 0
+expect chordn 0
+# PROG: Pop Four from the lowest key: C, then G/B
+pad 5 down
+pad 5 up
+wait 50
+said PROGRESSION Pop Four
+key37 0 down
+wait 50
+expect chordn 5
+expect chord0 36
+expect chord4 64
+key37 0 up
+wait 300
+key37 1 down
+wait 50
+expect chord0 47
+said CHORD G/B
+key37 1 up
+# a key past the progression's chords is silent; a chord pad held plays the ordinary chord
+key37 20 down
+wait 50
+expect chordn 0
+key37 20 up
+pad 2 down
+key37 0 down
+wait 50
+expect chordn 3
+expect chord0 48
+key37 0 up
+pad 2 up
+# PROG+: the next one
+pad 7 down
+pad 7 up
+wait 50
+said PROGRESSION Jazz ii-V-I
+pad 5 down
+pad 5 up
+wait 50
+said PROGRESSION off
+wait 50
+# step record: a chord written on one step, the cursor then moves on
+pad 4 down
+pad 4 up
+tap REC
+wait 60
+pad 2 down
+key37 12 down
+wait 60
+key37 12 up
+pad 2 up
+wait 60
+key37 14 down
+wait 60
+key37 14 up
+wait 60
+tap REC
+wait 60
+expect noteat 3 1 1 1 60
+expect noteat 3 1 1 2 64
+expect noteat 3 1 1 3 67
+expect note 3 1 2 62
+expect tkmiss 0
+# kept over a restart
+tap SAVE
+wait 100
+reboot
+wait 2000
+expect trk 3
+tap EDIT
+tap SEL
+wait 100
+rowval CHORD LAYOUT = orchid
+rowval KEY MODE = off

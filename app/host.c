@@ -666,6 +666,16 @@ int app_expect(const char *what, int *got)
         *got = chs_note[atoi(what + 5) % CF_MAX_NOTES];
     else if (!strcmp(what, "chordhold"))            /* HOLD on */
         *got = chs.out.hold;
+    else if (!strcmp(what, "orchold"))              /* orchid.c: HOLD on, LOCK on, the latched type and extensions */
+        *got = orc.hold;
+    else if (!strcmp(what, "orclock"))
+        *got = orc.lock;
+    else if (!strcmp(what, "orclq"))
+        *got = orc.lq;
+    else if (!strcmp(what, "orclext"))
+        *got = orc.lext;
+    else if (!strcmp(what, "orcvoicing"))
+        *got = chs_trk >= 0 ? orc_voicing(chs_trk) : 0;
 #endif
     else if (!strcmp(what, "drumhits"))             /* the kit's hits so far (sequenced and played) */
         *got = (int)host_drum_hits;

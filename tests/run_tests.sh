@@ -182,6 +182,7 @@ run smk37-pads sh -c "$B/host/loom-smk37_host tests/smk37/pads.xy $B/smk37 > $B/
 run smk37-keys sh -c "$B/host/loom-smk37_host tests/smk37/keys.xy $B/smk37 > $B/smk37/keys.out 2>&1"
 # Orchestr8's chord mode (tests/smk37/chords.xy; app.h APP_CHORDS: the SMK-37's build only): the keybed as the FM-1's keys on a chord track
 run smk37-chords sh -c "$B/host/loom-smk37_host tests/smk37/chords.xy $B/smk37 > $B/smk37/chords.out 2>&1"
+run smk37-orchid sh -c "$B/host/loom-smk37_host tests/smk37/orchid.xy $B/smk37 > $B/smk37/orchid.out 2>&1"
 # the faders, wheels and FADER BANK (tests/smk37/analog.xy: pickup, the bank, the mod wheel on 64..127, the bend)
 run smk37-analog sh -c "$B/host/loom-smk37_host tests/smk37/analog.xy $B/smk37 > $B/smk37/analog.out 2>&1"
 [ $FAIL -eq 0 ] && echo "all tests passed" || echo "TESTS FAILED"

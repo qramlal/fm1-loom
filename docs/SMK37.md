@@ -9,7 +9,7 @@ buttons and knobs work as they do on the FM-1. The SMK adds:
 | The 37 keys (C3..C6) | notes, on every page, on the track the keys play, at the key's velocity: the middle 27 sound where the FM-1's keys do, and OCTAVE -/+ move all of them. Recorded live while recording; step record and chord mode take them as they take a MIDI keyboard's. On a kit, its sounds on the middle 27 keys as on the FM-1 and nothing on the outer ten |
 | The 16 pads | the FM-1's 16 white keys in reading order (top row steps 1-8, bottom row 9-16), lit in the selected track's colour: what the FM-1's key lights show (steps on, the playhead, scenes, a kit's sounds) |
 | (the FM-1's 11 black keys) | nothing yet: their tile jobs (Arrange's mutes, a kit's sound picks, some throws) have no control on the SMK |
-| The keys on a chord track | with the track's KEYS set to chords (EDIT's SEL list), the middle 27 keys are the FM-1's keys again: the black keys are the chord buttons and the white keys the roots, as the manual's Chords section has them; the outer ten are silent |
+| The keys on a chord track | with the track's KEYS set to chords (EDIT's SEL list), the middle 27 keys are the FM-1's keys again: the black keys are the chord buttons and the white keys the roots, as the manual's Chords section has them; the outer ten are silent. With CHORD LAYOUT on orchid (ChoralRoot's chord playing) every one of the 37 keys is a root and, on the play pages, the pads are the chord block (the manual's "The orchid layout"); on the step pages they stay the steps |
 | Buttons | the FM-1's 14 functions under the SMK's labels (fm1-base: FX, SCALE = SEL, CHORD = ENV, NOTE REPEAT = LFO, PARA = EDIT, GLOBE = GLO, PATCH = HOME, BT = SAVE, ARP, SEQ, SEQ PLAY, SEQ REC, OCTAVE -/+) |
 | Encoders | K6 SELECT, K7 ALGORITHM, K8 PRESETS, K1..K4 the FM-1's knobs, K5 the master volume |
 | Faders | the levels of tracks 1-4; FADER BANK switches them to tracks 5-8 (the screen says which). A fader takes over a level only once it reaches it, so nothing jumps after a scene, a project or a knob changed it |
@@ -31,8 +31,8 @@ The SMK-37 keeps more of its flash for the stock firmware (its calibration, Blue
 - **The sample bank is 164 KB** (200 KB on the FM-1). LOOM-8's own sounds take 109 KB of it, so about 53 KB is left
   for yours (7 s at 11 kHz, 3.5 s at 22 kHz). `tools/loom_samples.py` and the samples page find the board from the
   bank's size; `--board smk37` builds an image offline.
-- **Chords** (Orchestr8's chord mode, CoralFlower's chord playing: the manual's Chords section) are in the SMK's
-  build only (app.h `APP_CHORDS`): the FM-1's app slot has no room for them.
+- **Chords** (Orchestr8's chord mode, CoralFlower's chord playing, and the orchid layout, ChoralRoot's: the manual's
+  Chords section) are in the SMK's build only (app.h `APP_CHORDS`): the FM-1's app slot has no room for them.
 - **No Bluetooth audio**, and **no Bluetooth MIDI devices** (connecting to a Bluetooth MIDI controller): the RAM
   goes to the SMK's board layer and the chords. Bluetooth MIDI with a computer and the ten USB audio channels
   are as on the FM-1.

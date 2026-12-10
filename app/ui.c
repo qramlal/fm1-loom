@@ -1745,6 +1745,7 @@ static int chords_on(int trk) { (void)trk; return 0; }   /* (no chords in this b
 static void chords_key(int k, int on, int srec) { (void)k; (void)on; (void)srec; }
 static void chords_lights(uint32_t *k, uint32_t *dim) { (void)k; (void)dim; }
 static void chords_frame(void) {}
+static int chords_orc(int trk) { (void)trk; return 0; }
 #endif
 static void keyboard_down(int k)
 {
@@ -1872,9 +1873,11 @@ static uint32_t smk_pad_keys(void)
 static volatile uint32_t smk_kq[SMK_KQ];      /* (tick -> main loop) a press or release: TK_PACK - 1, on << 16, vel << 17 */
 static volatile uint8_t smk_kq_w, smk_kq_r;
 static uint16_t smk_kon[NKEYS37];             /* (tick) what each key's press played, TK_PACK; 0 none */
-static volatile uint8_t smk_kfm1;             /* (main loop -> tick) the selected track plays chords (chords.c): the
+static volatile uint8_t smk_kfm1;             /* (main loop -> tick) the selected track plays chords (chords.c): 1 the
                                                * middle 27 keys are the FM-1's keys again, the chord buttons and
-                                               * roots as on the FM-1, and the outer ten silent */
+                                               * roots as on the FM-1, and the outer ten silent; 2 its layout is
+                                               * orchid (orchid.c): every key a root, to the main loop alone */
+#define SMK_KORC 0x8000u                      /* smk_kon: an orchid root (the main loop's orc_root plays it) */
 static void smk_keybed_tick(void)
 {
     static uint64_t was;
@@ -1885,7 +1888,7 @@ static void smk_keybed_tick(void)
         uint16_t r;
         if (!(ch & 1u))
             continue;
-        if (on && smk_kfm1) {                  /* (chords: the FM-1's key path has it, app_tick) */
+        if (on && smk_kfm1 == 1) {             /* (chords: the FM-1's key path has it, app_tick) */
             smk_kon[k] = 0;
             continue;
         }
@@ -1902,15 +1905,17 @@ static void smk_keybed_tick(void)
             v = plat_key_vel(k);
             if (v < 1)
                 v = 100;
-            smk_kon[k] = r = TK_PACK(t, n);
+            smk_kon[k] = r = (uint16_t)(TK_PACK(t, n) | (smk_kfm1 == 2 && !is_drum(t) ? SMK_KORC : 0u));
         } else {
             if (!(r = smk_kon[k]))
                 continue;
             smk_kon[k] = 0;
         }
-        engine_key((r - 1u) >> 8, (r - 1u) & 0xFFu, on, v);
-        if ((uint8_t)(smk_kq_w - smk_kq_r) < SMK_KQ) {
-            smk_kq[smk_kq_w % SMK_KQ] = (uint32_t)(r - 1u) | (uint32_t)on << 16 | (uint32_t)v << 17;
+        if (!(r & SMK_KORC))
+            engine_key(((r & ~SMK_KORC) - 1u) >> 8, ((r & ~SMK_KORC) - 1u) & 0xFFu, on, v);
+        if ((uint8_t)(smk_kq_w - smk_kq_r) < SMK_KQ) {   /* (bit 24: an orchid root, bits 25..30 its key) */
+            smk_kq[smk_kq_w % SMK_KQ] = (uint32_t)((r & ~SMK_KORC) - 1u) | (uint32_t)on << 16 | (uint32_t)v << 17 |
+                                        (uint32_t)(r >> 15) << 24 | (uint32_t)k << 25;
             smk_kq_w = (uint8_t)(smk_kq_w + 1u);
         }
     }
@@ -1920,7 +1925,7 @@ void app_tick(void)
 {
     static uint32_t was;
 #if PLAT_SMK37
-    uint32_t now = smk_pad_keys() | (smk_kfm1 ? plat_keys() : 0u), ch;   /* (the FM-1's keys: the pads; the
+    uint32_t now = smk_pad_keys() | (smk_kfm1 == 1 ? plat_keys() : 0u), ch;   /* (the FM-1's keys: the pads; the
                                               * keybed's middle 27 too while the track plays chords) */
     smk_keybed_tick();
 #else
@@ -3899,11 +3904,10 @@ static void list_change_do(int32_t e)
             break;
         }
 #if APP_CHORDS
-        case A_KEYS: case A_CH_LAYOUT: case A_CH_QUANT: {
-            int id = lst.row[lst.sel].id;
-            chords_set(sel_trk(), id == A_KEYS ? 0 : id == A_CH_LAYOUT ? 1 : 2, d);
+        case A_KEYS: case A_CH_LAYOUT: case A_CH_QUANT: case A_CH_KEYMODE: case A_CH_SCALE: case A_CH_VOICING:
+        case A_CH_PROG:
+            chords_set(sel_trk(), lst.row[lst.sel].id - A_KEYS, d);   /* (in chords_set's order) */
             break;
-        }
 #endif
         case A_FOLLOW: {
             int t = list_follow_trk();
@@ -5140,7 +5144,7 @@ static void action_run(int a)
     case A_CC_IN: case A_MOD_VIEW: case A_CPU: case A_SLOT_X1: case A_SLOT_X2: case A_SLOT_X3: case A_SLOT_X4:
     case A_K1LEVEL: case A_KSWTO: case A_LOOP_LEAD: case A_RISE: case A_TAIL: case A_TEMPO: case A_KIT:
 #if APP_CHORDS
-    case A_KEYS: case A_CH_LAYOUT: case A_CH_QUANT:
+    case A_KEYS: case A_CH_LAYOUT: case A_CH_QUANT: case A_CH_KEYMODE: case A_CH_SCALE: case A_CH_VOICING: case A_CH_PROG:
 #endif
     case A_ME_TGT1: case A_ME_SUS1: case A_ME_LOOP1: case A_ME_TGT2: case A_ME_SUS2: case A_ME_LOOP2:
         return;   /* (ALGORITHM sets them; SEL
@@ -6356,7 +6360,7 @@ void ui_frame(void)
     }
     eng_midi_trk = (uint8_t)inst_trk();          /* channels 12-16's track, for midi_track() in the interrupt */
 #if PLAT_SMK37
-    smk_kfm1 = (uint8_t)chords_on(sel_trk());   /* (the keybed as the FM-1's keys for chords: smk_keybed_tick) */
+    smk_kfm1 = (uint8_t)(chords_on(sel_trk()) ? 1 + chords_orc(sel_trk()) : 0);   /* (the keybed as the FM-1's keys for chords: smk_keybed_tick) */
 #endif
     cc_in_drain();                               /* MIDI in: the CC map, the scenes (midicc.c) */
 #if PLAT_SMK37

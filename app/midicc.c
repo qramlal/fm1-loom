@@ -392,6 +392,13 @@ static void smk_analog(void)
         uint32_t e = smk_kq[smk_kq_r % SMK_KQ];
         int kt = (int)(e >> 8 & 0xFFu);
         smk_kq_r = (uint8_t)(smk_kq_r + 1u);
+#if APP_CHORDS
+        if (e >> 24 & 1u) {                   /* (an orchid root: orchid.c) */
+            orc_root((int)(e >> 25 & 63u), (int)(e & 0xFFu), (int)(e >> 16 & 1u), (int)(e >> 17 & 0x7Fu),
+                     ui.rec_armed && !playing());
+            continue;
+        }
+#endif
         key_midi(tp_midi_ch(proj.trk[kt].par, kt), (int)(e & 0xFFu), (int)(e >> 16 & 1u), (int)(e >> 17 & 0x7Fu));
     }
     cc_hand = 1;                              /* (by hand: as a knob, sent out with CC OUT on) */

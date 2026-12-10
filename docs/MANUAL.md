@@ -1574,6 +1574,43 @@ it does for notes:
 
 The setting is saved per track with the project. A kit track always plays its sounds.
 
+### The orchid layout (SMK-37)
+
+**CHORD LAYOUT** has a fifth choice on the SMK-37, *orchid*. It is ChoralRoot's chord playing (Quixotic7's ChoralRoot
+FM-1, after the Telepathic Instruments Orchid). Every one of the 37 keys is a root at its own pitch, and on the play
+pages the pads are the chord block. On the step pages the pads stay the steps.
+
+| Pads | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Top row | DIM | MIN | MAJ | SUS | KEY | PROG | PROG- | PROG+ |
+| Bottom row | 6 | m7 | M7 | 9 | LOCK | VOICE- | VOICE+ | HOLD |
+
+- **Chords:** hold a type pad and any extensions, then press a root. For example, MIN + m7 on D plays Dm7. With two
+  types held, the one pressed last counts. A root with no type pad plays a single note. The chord is fixed when its
+  root goes down, and several roots held sound together.
+- **KEY** (Key Mode): a root with no type pad plays the chord the scale builds on it. In C major, D plays Dm, and a key
+  outside the scale plays a sus chord on a neighbouring note (C# plays Csus). The extension pads still add to it. The
+  key is the conductor's. The scale is the conductor's too, unless **CHORD SCALE** picks one of ChoralRoot's 23
+  (the modes, pentatonics, blues, bebop, whole tone, diminished, Hirajoshi, Barry Harris's 6-dim and m6-dim).
+- **LOCK:** the pads you press stay on after you let go. Then a type pad replaces the latched chord with that type
+  alone, and an extension pad switches its extension on or off. The latched type pressed again on its own goes off
+  when you let go, and its extensions stay. LOCK off clears the latch.
+- **VOICE- / VOICE+** (the voicing, -6 to +6): each step up moves the lowest note an octave up, and each step down
+  moves the highest note an octave down. It applies from the next chord on.
+- **HOLD:** the chords stay after your hands leave the keys. A root pressed with none down replaces them, and one
+  pressed with others down joins them. HOLD again stops them.
+- **PROG** (progressions, Ripchord's way): each key plays a whole stored chord, starting from the lowest key. There are
+  ChoralRoot's six factory progressions: Pop Four, Jazz ii-V-I, Neo Soul, Gospel Walk, Minor Epic and Dorian Days, with
+  eight chords each, so keys past the eighth are silent. **PROG-** and **PROG+** pick one. The chords move into the
+  conductor's key, the voicing applies, and **OCT-** / **OCT+** move them by octaves. With a type or extension pad held
+  or latched, a root plays its ordinary chord instead.
+- The keys play at their velocity. Recording works as with the other layouts.
+- The screen names each chord, a progression's chord by its notes (for example *G/B*).
+- The pads light: the chord pads in effect, and KEY, PROG, LOCK and HOLD while on. VOICE- or VOICE+ lights while the
+  voicing is below or above 0. The others are dim.
+- EDIT's SEL list has the same settings as rows: **KEY MODE**, **CHORD SCALE**, **VOICING** and **PROGRESSION**.
+  KEY MODE and VOICING are saved per track; CHORD SCALE and PROGRESSION are saved for the project.
+
 ## Troubleshooting
 
 To put the FM-1 in update mode, hold **REC** while you switch it on. If you installed m-bootloader with the web installer, the installer can reach the FM-1 in this mode, and you can hold **PLAY** instead to open m-bootloader's recovery menu. Without m-bootloader, **REC** starts the chip's own update mode, which only the rescue below can reach.
