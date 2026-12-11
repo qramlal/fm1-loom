@@ -966,6 +966,10 @@ static void play_press(void)
         ui.rec_armed = 0;
         ui.rec_latched = 1;
         seq.count_in = (uint8_t)(count_in() == CIN_NOTE ? 0 : count_in());
+#if PLAT_SMK37
+        if (!count_in())                         /* (the SMK-37: COUNT off still counts this in, a bar: 4, 3, 2, 1) */
+            seq.count_in = 1;
+#endif
         rec_begin();
         if (count_in() == CIN_NOTE)
             say("RECORDING", "play a note to start");
@@ -1854,12 +1858,25 @@ static int key_plays(int k, int *tr, int *nt);
  * "Steps in reading order"). A pad held is its white key held, so every page's tiles (the steps, the scenes, a kit's
  * sounds, the throws) are on the pads, lit; the keybed only plays notes (smk_keybed_tick). Read in the tick
  * (the timer interrupt): plat_pads is the scan's held state, a plain read (its edges are not: never taken here) */
+static volatile uint8_t smk_perf;             /* (main loop -> tick) a performance page shows (pages.c smk_perf_page):
+                                               * the top row of pads the FM-1's black keys 1-8 (Mix's: the tracks'
+                                               * mutes), the bottom row its white keys 1-8 (the scenes of smk_sbank) */
+static uint8_t smk_sbank;                     /* (main loop) the performance pads' scenes: 8 a bank, 1-8 .. 25-32 (the
+                                               * OCTAVE on a performance page; it follows the scene playing) */
+static void smk_scene_bank(int d);
 static uint32_t smk_pad_keys(void)
 {
+    static uint32_t held;                     /* (the pads held at the last read) */
+    static uint8_t as[16];                    /* the key a held pad stands for, taken at its press: a page turned
+                                               * while it is held lets go of the same key */
     uint32_t p = plat_pads(), k = 0;
-    for (int i = 0; p && i < 16; i++, p >>= 1)
-        if (p & 1u)
-            k |= 1u << WHITE_K[i];
+    for (int i = 0; i < 16; i++)
+        if (p >> i & 1u) {
+            if (!(held >> i & 1u))
+                as[i] = smk_perf ? (i < 8 ? BLACK_K[i] : WHITE_K[i - 8]) : WHITE_K[i];
+            k |= 1u << as[i];
+        }
+    held = p;
     return k;
 }
 /* The SMK-37's keybed: all 37 keys play notes, C3..C6 (MIDI 48..84 at octave 0; OCTAVE -/+ move them as they move
@@ -1996,6 +2013,26 @@ static void key_down(int k)
     }
     if (home_held())                             /* (HOME shifts the knobs and buttons, not the keys) */
         return;
+#if PLAT_SMK37
+    if (smk_perf_page(p)) {                      /* the SMK-37's performance pads (smk_pad_keys): Arrange and GLO's */
+        if (b >= 0 && b < NTRK) {                /* the top row: a track's mute at the mixer, as Mix's black keys
+                                                  * (key_up: a tap mutes or unmutes, a double tap keeps a solo;
+                                                  * holds(): a hold solos while held, several together) */
+            ui.kmode[k] = KM_SOLO;
+            ui.knote[k] = (uint8_t)b;
+            if (p == P_MIX)                      /* (Mix: its strip picked too, as before) */
+                track_select(b);
+            if (ui.btn >> B_SEL & 1u) {          /* SEL held: wet only (again: on), at once */
+                ui.kmode[k] = KM_IDLE;
+                ui.solo_tap_trk = 0xFF;
+                mix_put(b, proj.mixm[b] == MIX_WET ? MIX_ON : MIX_WET);
+                mix_say(b);
+            }
+        } else if (w >= 0 && w < 8)              /* the bottom row: the scenes of the bank the arrows chose */
+            scene_key(k, smk_sbank * 8 + w, proj.rsv[2] & SCENES_AT_END ? SCENE_END : SCENE_BAR);
+        return;
+    }
+#endif
     if (p == P_GLFO && w >= 0 && w < NDRUM + 1) {   /* the shared LFO on a kit: white keys 1-11 its sound, 12 every one */
         set_tp(AUX_BRAIN, TP_P1, w == NDRUM ? 0 : w + 1);
         say("KIT SOUND", w == NDRUM ? "all" : DL_SOUND_NAME[w]);
@@ -2286,6 +2323,10 @@ static int key_plays(int k, int *tr, int *nt)
             return 0;
         if (p == P_GLFO && ((w >= 0 && w < NDRUM + 1) || (b >= 0 && b < NTRK)))
             return 0;
+#if PLAT_SMK37
+        if (smk_perf_page(p))                    /* (the pads: the mutes and the scenes, silent: key_down) */
+            return 0;
+#endif
         if (p == P_ARRANGE || p == P_SONG || p == P_MOD || p == P_WEAVE || p == P_THROWS)
             return 0;
         if (steps_page(p) && trk == AUX_WEAVE)
@@ -2502,6 +2543,32 @@ static void page_button(int b)
             return;
         }
 }
+#if PLAT_SMK37
+/* The SMK-37's page buttons: PARA (B_EDIT) opens the sound's Engine pages, and again on them its Envelope pages
+ * (B_ENV's group: a kit's key envelope and filter, a synth's envelopes, filter and mod envelopes), and again Engine;
+ * CHORD (B_ENV) opens the chord pages (P_CHORDS, P_CKEY) of the track the keys play. The rest as on the FM-1 */
+static void smk_page_button(int b)
+{
+    const int t = sel_trk();
+    if (b == B_EDIT && PAGE_BTN[page_group(ui.page)].btn == B_EDIT && !mod_sel() && !is_aux(t) && !is_midi(t)) {
+        page_button(B_ENV);
+        return;
+    }
+    if (b == B_ENV) {
+        if (is_aux(t) || mod_sel())              /* (the conductor, the throws, MOD, FX I and II: the track played
+                                                  * last, as ENV's pages take it) */
+            track_select(ui.last_inst);
+        ui.page = P_CHORDS;
+        ui.touched = -1;
+        ui.held = 0;
+        ui.trickpg = 0;
+        ui.lockpg = 0;
+        ui.chordmode = 0;
+        return;
+    }
+    page_button(b);
+}
+#endif
 static void page_turn(int d)
 {
     int g = page_group(ui.page), n = group_n(g), i = grp_index(ui.page);
@@ -2525,7 +2592,11 @@ static void button_up(int b)
     if (b != B_HOME && b != B_SEL && b != B_SAVE && b != B_REC && b != B_PLAY && b != B_OCTDN && b != B_OCTUP) {
         ui.ask = 0;
         lst.open = 0;
+#if PLAT_SMK37
+        smk_page_button(b);
+#else
         page_button(b);
+#endif
         return;
     }
     switch (b) {
@@ -2599,11 +2670,20 @@ static void button_up(int b)
             pattern_octave(sel_trk(), d);           /* SEQ held: the pattern's notes an octave down or up */
             break;
         }
+#if PLAT_SMK37
+        if (smk_perf_page(ui.page) && !home_held()) {   /* the pads' scenes, 8 a bank (the bars: the arrows) */
+            smk_scene_bank(d);
+            break;
+        }
+        if (ui.page == P_SONG && !home_held()) {
+#else
         if ((ui.page == P_ARRANGE || ui.page == P_SONG) && !home_held()) {   /* the white keys' scenes: 1-16, 17-32 */
+#endif
             ui.scene_pg = (uint8_t)(d > 0);
             say("SCENES", ui.scene_pg ? "17 to 32" : "1 to 16");
             break;
         }
+#if !PLAT_SMK37                                  /* (the SMK-37: the bars are the arrows', smk_arrow) */
         if ((steps_page(ui.page) && !(ui.btn >> B_SEQ & 1u)) || (ui.page == P_WEAVE && wv_from(sel_trk())) ||
             ui.page == P_MOD) {
             ui.bar_cut = 0xFF;                   /* (a bar pressed for is the one chosen: track_select) */
@@ -2614,6 +2694,7 @@ static void button_up(int b)
             say("BAR", t);
             break;
         }
+#endif
         ui.oct = (int8_t)clampi(ui.oct + d, -4, 4);
         t[0] = ui.oct < 0 ? '-' : '+';
         t[1] = (char)('0' + (ui.oct < 0 ? -ui.oct : ui.oct));
@@ -3014,6 +3095,40 @@ static void setup_knob(int k, int32_t e)
         theme_step(e > 0 ? 1 : -1);              /* the theme */
     mark_dirty();
 }
+#if PLAT_SMK37
+/* the chord pages' knobs (pages.c page_knobs): Chords KEYS, LAYOUT, QUANTIZE, VOICING; Key the conductor's KEY and
+ * SCALE, orchid's KEY MODE and CHORD SCALE; through chords_set as EDIT's list turns them. A setting the layout has not
+ * (quantize: not orchid's, whose bits hold its voicing; voicing, key mode, the chord scale: orchid's alone) says so */
+static void chord_knob(int k, int32_t e)
+{
+    const int t = inst_trk(), d = e > 0 ? 1 : -1, on = chords_on(t) && !is_drum(t), orc = on && chords_orc(t);
+    if (ui.page == P_CKEY && k < 2) {            /* the key the chords and the tracks that follow play in */
+        const int p = k ? TP_E3 : TP_E2, n = k ? NBS : 12;
+        set_tp(AUX_BRAIN, p, (proj.trk[AUX_BRAIN].par[p] % n + d + n) % n);
+        return;
+    }
+    if (is_drum(t)) {
+        say_no("A KIT", "plays its sounds");
+        return;
+    }
+    if (ui.page == P_CHORDS && k == 0) {
+        chords_set(t, 0, d);
+        return;
+    }
+    if (!on) {
+        say_no("NOTES", "KNOB 1 on Chords: chords");
+        return;
+    }
+    if (ui.page == P_CHORDS && k == 1)
+        chords_set(t, 1, d);
+    else if (ui.page == P_CHORDS && k == 2 && !orc)
+        chords_set(t, 2, d);
+    else if (!orc)
+        say_no("ORCHID ONLY", "LAYOUT: orchid");
+    else
+        chords_set(t, ui.page == P_CHORDS ? 5 : k == 2 ? 3 : 4, d);
+}
+#endif
 static void debug_knob(int k, int32_t e)         /* Debug: KNOB 1 the cores */
 {
     if (k)
@@ -3452,6 +3567,9 @@ static void knob_do(int k, int32_t e)
     case P_MASTER: case P_MFILT: case P_MASTER3: master_knob(k, e); return;
     case P_SETUP: setup_knob(k, e); return;
     case P_STATUS: debug_knob(k, e); return;
+#if PLAT_SMK37
+    case P_CHORDS: case P_CKEY: chord_knob(k, e); return;
+#endif
     case P_GLFO: glfo_knob(k, e); return;
     default: break;
     }
@@ -3513,6 +3631,14 @@ static void presets(int32_t e)
         return;
     }
     switch (ui.page) {
+#if PLAT_SMK37
+    case P_CHORDS: case P_CKEY:                  /* the chord pages: orchid's progression */
+        if (chords_on(inst_trk()) && chords_orc(inst_trk()) && !is_drum(inst_trk()))
+            chords_set(inst_trk(), 6, d);
+        else
+            say_no("ORCHID ONLY", "progressions");
+        break;
+#endif
     case P_ARRANGE:
         scene_go(scene_next(d), SCENE_BAR);
         break;
@@ -5265,12 +5391,54 @@ static void save_key(int k)
     }
     act_save_slot(w);
 }
+#if PLAT_SMK37
+/* The SMK-37's < and > (d -1, +1): in a list its rows; on Steps, Steps 2, the MOD lanes and Weave the bar before or
+ * after (OCTAVE moves the keys there); elsewhere the button's page before or after, as SELECT turns them */
+static void smk_arrow(int d)
+{
+    char t[16];
+    ui.card = 0;
+    if (lst.open) {
+        list_move(d);
+        return;
+    }
+    if (steps_page(ui.page) || (ui.page == P_WEAVE && wv_from(sel_trk())) || ui.page == P_MOD) {
+        ui.bar_cut = 0xFF;                       /* (a bar pressed for is the one chosen: track_select) */
+        ui.bar = (uint8_t)clampi(ui.bar + d, 0, ui.page == P_MOD ? (md_len(&pats.mod[mod_pat_now()]) - 1) / 16 :
+                               ui.page == P_WEAVE ? NBAR - 1 : bar_last());
+        num_s((uint32_t)ui.bar + 1u, t);
+        say("BAR", t);
+        return;
+    }
+    page_turn(d);
+}
+/* OCTAVE -/+ on a performance page: the bank of 8 scenes on the pads' bottom row (as the FM-1's OCTAVE puts scenes
+ * 1-16 or 17-32 on Arrange's white keys) */
+static void smk_scene_bank(int d)
+{
+    char t[16];
+    smk_sbank = (uint8_t)clampi(smk_sbank + d, 0, NSCENE / 8 - 1);
+    ui.scene_pg = (uint8_t)(smk_sbank / 2u);     /* (the screen's 16: the ones holding the bank) */
+    num_s((uint32_t)smk_sbank * 8u + 8u, s_cat(num_s((uint32_t)smk_sbank * 8u + 1u, t), " to "));
+    say("SCENES", t);
+}
+#endif
 static void input(void)
 {
     uint32_t btn = plat_buttons(), keys = tk_keys, ch, i;   /* (the keys as the tick saw them: app_tick) */
 #if PLAT_SMK37
+    {                                            /* < and >: a press each (smk_arrow) */
+        static uint32_t arw;
+        const uint32_t a = btn & (1u << B_LEFT | 1u << B_RIGHT), dn = a & ~arw;
+        arw = a;
+        if (dn && !ui.ask) {
+            sp_in_t = plat_ms();
+            smk_arrow(dn >> B_RIGHT & 1u ? 1 : -1);
+        }
+    }
     btn &= (1u << B_KBANK) - 1u;                 /* (the SMK's KBANK, FBANK, LEFT and RIGHT are not page buttons:
-                                                  * FADER BANK is smk_analog's, the rest nothing yet) */
+                                                  * FADER BANK is smk_analog's, the arrows smk_arrow's, KBANK
+                                                  * nothing yet) */
 #endif
     int32_t e, ev[NE];
     ch = btn ^ ui.btn;
@@ -5389,6 +5557,14 @@ static void input(void)
             ui.card = 0;
             ui.btn_used |= btn;
         }
+#if PLAT_SMK37
+    {                                            /* the SMK-37: K7 PRESETS, K8 ALGORITHM (the user, 2026-12-11: the
+                                                  * other way round from fm1-base's board map) */
+        int32_t sw = ev[EN_ALGO];
+        ev[EN_ALGO] = ev[EN_PRESET];
+        ev[EN_PRESET] = sw;
+    }
+#endif
     if (btn || keys || ch)
         ui.act_t = plat_ms();
     if (ui.ask)
@@ -5458,6 +5634,33 @@ static void smk_pad_lights(uint32_t full, uint32_t mid, uint32_t dim)
         plat_pad_rgb(i, (r * s / 16u) << 16 | (g * s / 16u) << 8 | b * s / 16u);
     }
 }
+/* the performance pads (smk_pad_keys, key_down): the top row each track in its own ink, as the engine hears it
+ * (eng_amix: a solo's others muted): full soloed or the selected track, half on, a quarter wet only, a sixteenth
+ * muted; the bottom row the bank's scenes in the aux ink: full the scene playing (the one cued blinking on the beat),
+ * an eighth one in use, dark an empty one. LIGHTS off: all dark */
+static void smk_perf_lights(void)
+{
+    for (int i = 0; i < 16; i++) {
+        uint32_t ink, s = 0;
+        if (i < 8) {
+            const int st = eng_amix[i] % 3u;
+            ink = trk_ink(i);
+            s = st == MIX_MUTE ? 1u : st == MIX_WET ? 4u : (ui.solo >> i & 1u) || i == sel_trk() ? 16u : 8u;
+        } else {
+            const int sc = smk_sbank * 8 + i - 8;
+            ink = trk_ink(AUX_BRAIN);
+            s = sc == cur_scene() ? 16u
+              : playing() && sc == seq.cue && (seq.step_tick & 3u) < 2u ? 16u
+              : pats.scene[sc].used ? 2u : 0u;
+        }
+        if (!proj.lights)
+            s = 0;
+        {
+            const uint32_t r = (ink >> 11 & 31u) << 3, g = (ink >> 5 & 63u) << 2, b = (ink & 31u) << 3;
+            plat_pad_rgb(i, (r * s / 16u) << 16 | (g * s / 16u) << 8 | b * s / 16u);
+        }
+    }
+}
 #endif
 static void leds(void)
 {
@@ -5469,7 +5672,11 @@ static void leds(void)
         b |= 1u << B_REC;
     if (ui.dirty)
         b |= 1u << B_SAVE;
+#if PLAT_SMK37
+    b |= 1u << smk_grp_btn(page_group(ui.page));   /* (the chord pages: CHORD; the envelopes: PARA, which opens them) */
+#else
     b |= 1u << PAGE_BTN[page_group(ui.page)].btn;
+#endif
     if (proj.lights) {
         if ((steps_page(ui.page) || kit_edit_steps()) && is_seqt(trk)) {   /* (a kit's EDIT pages: its steps too) */
             const tpat_t *tp = tpat(trk);
@@ -5578,7 +5785,10 @@ static void leds(void)
     loom_lights(b, k, proj.lights == 1, (dim | mid) & ~k, rec);
     plat_lights_mid(0, mid & ~k);
 #if PLAT_SMK37
-    smk_pad_lights(k, mid & ~k, dim & ~(k | mid));
+    if (smk_perf_page(ui.page))
+        smk_perf_lights();
+    else
+        smk_pad_lights(k, mid & ~k, dim & ~(k | mid));
 #endif
 }
 
@@ -6353,6 +6563,9 @@ void ui_frame(void)
             cc_out_scene(cur_scene());            /* (MIDI: its Program Change, midicc.c) */
         ui.scene_seen = (uint8_t)cur_scene();
         ui.scene_pg = (uint8_t)(cur_scene() / 16);   /* (the keys follow the scene playing to its page) */
+#if PLAT_SMK37
+        smk_sbank = (uint8_t)(cur_scene() / 8);     /* (and the pads' bank of 8) */
+#endif
         proj.trk[AUX_BRAIN].par[TP_E2] = pats.scene[cur_scene()].brain_key % 12u;
         proj.trk[AUX_BRAIN].par[TP_E3] = pats.scene[cur_scene()].brain_scale % NBS;
         if (ui.bar * 16 >= tp_len(tpat(sel_trk())))
@@ -6360,6 +6573,7 @@ void ui_frame(void)
     }
     eng_midi_trk = (uint8_t)inst_trk();          /* channels 12-16's track, for midi_track() in the interrupt */
 #if PLAT_SMK37
+    smk_perf = (uint8_t)(smk_perf_page(ui.page) && !lst.open && !home_held());   /* (the pads: smk_pad_keys) */
     smk_kfm1 = (uint8_t)(chords_on(sel_trk()) ? 1 + chords_orc(sel_trk()) : 0);   /* (the keybed as the FM-1's keys for chords: smk_keybed_tick) */
 #endif
     cc_in_drain();                               /* MIDI in: the CC map, the scenes (midicc.c) */

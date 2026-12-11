@@ -3,20 +3,22 @@
 #   DIM MIN MAJ SUS | KEY PROG PROG- PROG+      (pads 0..7)
 #   6   m7  M7  9   | LOCK VOIC- VOIC+ HOLD     (pads 8..15)
 # Chords, Key Mode in the conductor's C major, the voicing, LOCK, HOLD, a progression, step record, kept over a restart.
+# (the SMK-37 swaps K7 and K8: ui.c input; the simulator names encoders by their FM-1 place, so PRESET here is
+# the knob that turns ALGORITHM)
 wait 200
 projnew
 wait 200
-spin ALGO 2
+spin PRESET 2
 expect trk 3
 tap EDIT
 tap SEL
 wait 100
 row KEYS
-turn ALGO 1
+turn PRESET 1
 wait 50
 rowval KEYS = chords
 row CHORD LAYOUT
-turn ALGO -1
+turn PRESET -1
 wait 50
 rowval CHORD LAYOUT = orchid
 norow QUANTIZE

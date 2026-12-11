@@ -185,5 +185,8 @@ run smk37-chords sh -c "$B/host/loom-smk37_host tests/smk37/chords.xy $B/smk37 >
 run smk37-orchid sh -c "$B/host/loom-smk37_host tests/smk37/orchid.xy $B/smk37 > $B/smk37/orchid.out 2>&1"
 # the faders, wheels and FADER BANK (tests/smk37/analog.xy: pickup, the bank, the mod wheel on 64..127, the bend)
 run smk37-analog sh -c "$B/host/loom-smk37_host tests/smk37/analog.xy $B/smk37 > $B/smk37/analog.out 2>&1"
+# the SMK-37's own controls (tests/smk37/controls.xy): < > the bars and pages, PARA Engine/envelopes, CHORD's pages,
+# the performance pads (mutes, solos, scenes; OCTAVE their bank), REC + PLAY's count-in
+run smk37-controls sh -c "$B/host/loom-smk37_host tests/smk37/controls.xy $B/smk37 > $B/smk37/controls.out 2>&1"
 [ $FAIL -eq 0 ] && echo "all tests passed" || echo "TESTS FAILED"
 exit $FAIL

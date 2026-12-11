@@ -560,6 +560,24 @@ int app_expect(const char *what, int *got)
         *got = seq.clock;
     else if (!strcmp(what, "bar"))                  /* the bar Steps shows, from 1 */
         *got = ui.bar + 1;
+#if PLAT_SMK37
+    else if (!strcmp(what, "countin"))              /* the count-in's bars left (0: none, or over) */
+        *got = seq.count_in;
+    else if (!strcmp(what, "rec"))                  /* recording */
+        *got = seq.rec;
+    else if (!strcmp(what, "oct"))                  /* the keys' octave, -4..4 */
+        *got = ui.oct;
+    else if (!strcmp(what, "chordson"))             /* the keys' track plays chords (chords.c) */
+        *got = chords_on(inst_trk());
+    else if (!strcmp(what, "chordorc"))             /* ... and its layout is orchid */
+        *got = chords_on(inst_trk()) && chords_orc(inst_trk());
+    else if (!strcmp(what, "ckey"))                 /* the conductor's key, 0 C .. 11 B */
+        *got = proj.trk[AUX_BRAIN].par[TP_E2] % 12u;
+    else if (!strcmp(what, "cscale"))               /* the conductor's scale */
+        *got = proj.trk[AUX_BRAIN].par[TP_E3] % NBS;
+    else if (!strcmp(what, "sbank"))                /* the performance pads' scene bank, from 1 (1-8 .. 25-32) */
+        *got = smk_sbank + 1;
+#endif
     else if (!strncmp(what, "plen", 4) && isnum(what + 4)) {   /* plenT: track T's pattern's length in steps */
         int t = atoi(what + 4) - 1;
         if (t < 0 || t >= NSEQT)

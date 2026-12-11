@@ -2,10 +2,12 @@
 # list; Top: the black keys are chord buttons (1 3 5 M6 M7 M9 | 8 10 sus2 sus4 | 13 15 17 m6 m7 m9 | 20 22 M m |
 # 25 HOLD), the white keys roots in the conductor's key (C major), an octave under the keys (CoralFlower's). Then
 # Top Lock, HOLD, step record writing a chord on one step, the setting kept over a restart, and back to notes.
+# (the SMK-37 swaps K7 and K8: ui.c input; the simulator names encoders by their FM-1 place, so PRESET here is
+# the knob that turns ALGORITHM)
 wait 200
 projnew
 wait 200
-spin ALGO 2
+spin PRESET 2
 expect trk 3
 tap EDIT
 expect page Engine
@@ -15,13 +17,13 @@ wait 100
 rowval KEYS = notes
 norow CHORD LAYOUT
 row KEYS
-turn ALGO 1
+turn PRESET 1
 wait 50
 rowval KEYS = chords
 rowval CHORD LAYOUT = top lock
 rowval QUANTIZE = basic
 row CHORD LAYOUT
-turn ALGO 1
+turn PRESET 1
 wait 50
 rowval CHORD LAYOUT = top
 shot chords_list.png
@@ -70,7 +72,7 @@ expect tkmiss 0
 tap SEL
 wait 100
 row CHORD LAYOUT
-turn ALGO -1
+turn PRESET -1
 wait 50
 rowval CHORD LAYOUT = top lock
 tap HOME
@@ -154,7 +156,7 @@ rowval KEYS = chords
 rowval CHORD LAYOUT = top lock
 # back to notes: a key plays its own note again
 row KEYS
-turn ALGO -1
+turn PRESET -1
 wait 50
 rowval KEYS = notes
 norow CHORD LAYOUT

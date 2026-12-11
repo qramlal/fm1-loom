@@ -7,11 +7,15 @@ buttons and knobs work as they do on the FM-1. The SMK adds:
 | SMK-37 | LOOM-8 |
 | --- | --- |
 | The 37 keys (C3..C6) | notes, on every page, on the track the keys play, at the key's velocity: the middle 27 sound where the FM-1's keys do, and OCTAVE -/+ move all of them. Recorded live while recording; step record and chord mode take them as they take a MIDI keyboard's. On a kit, its sounds on the middle 27 keys as on the FM-1 and nothing on the outer ten |
-| The 16 pads | the FM-1's 16 white keys in reading order (top row steps 1-8, bottom row 9-16), lit in the selected track's colour: what the FM-1's key lights show (steps on, the playhead, scenes, a kit's sounds) |
-| (the FM-1's 11 black keys) | nothing yet: their tile jobs (Arrange's mutes, a kit's sound picks, some throws) have no control on the SMK |
+| The 16 pads | the FM-1's 16 white keys in reading order (top row steps 1-8, bottom row 9-16), lit in the selected track's colour: what the FM-1's key lights show (steps on, the playhead, scenes, a kit's sounds). On Arrange and the GLOBE pages (but the shared LFO) they are the performance pads instead: the top row the mutes of tracks 1-8 at the mixer, as Mix's black keys (a tap mutes or unmutes, a double tap solos and keeps it, a tap then ends it, a hold solos while held; SCALE held: wet only), lit in each track's colour (full soloed or selected, half on, dim wet, faint muted); the bottom row 8 scenes (full the one playing, the one cued blinking, faint the ones in use). OCTAVE -/+ there page the 8 scenes: 1-8, 9-16, 17-24, 25-32 |
+| (the FM-1's 11 black keys) | the mutes on the performance pads (above); their other tile jobs (a kit's sound picks, some throws) have no control on the SMK |
 | The keys on a chord track | with the track's KEYS set to chords (EDIT's SEL list), the middle 27 keys are the FM-1's keys again: the black keys are the chord buttons and the white keys the roots, as the manual's Chords section has them; the outer ten are silent. With CHORD LAYOUT on orchid (ChoralRoot's chord playing) every one of the 37 keys is a root and, on the play pages, the pads are the chord block (the manual's "The orchid layout"); on the step pages they stay the steps |
 | Buttons | the FM-1's 14 functions under the SMK's labels (fm1-base: FX, SCALE = SEL, CHORD = ENV, NOTE REPEAT = LFO, PARA = EDIT, GLOBE = GLO, PATCH = HOME, BT = SAVE, ARP, SEQ, SEQ PLAY, SEQ REC, OCTAVE -/+) |
-| Encoders | K6 SELECT, K7 ALGORITHM, K8 PRESETS, K1..K4 the FM-1's knobs, K5 the master volume |
+| PARA | the Engine pages; pressed again on them, the Envelope pages (amp and filter envelopes, the filter, the mod envelopes; a kit's key envelope and filter), and again Engine. A step held: PARA locks its engine settings, CHORD its envelopes, as EDIT and ENV do on the FM-1 |
+| CHORD | its own pages for the track the keys play: Chords (KNOB 1 KEYS notes/chords, KNOB 2 LAYOUT, KNOB 3 QUANTIZE, KNOB 4 VOICING: orchid's) and Key (KNOB 1 the key, KNOB 2 the scale: the conductor's, which the chords and the tracks that follow play in; KNOB 3 KEY MODE, KNOB 4 the chord scale: orchid's). PRESETS (K7) steps through orchid's progressions. A setting the layout has not shows -. The envelopes: PARA |
+| < and > | on Steps, Steps 2, Weave and the MOD lanes the bar before or after (OCTAVE moves the keys there); in a list its rows; elsewhere the button's page before or after, as SCALE (SELECT) turns them |
+| SEQ REC + SEQ PLAY (stopped) | records live from step 1 after a count-in: a bar, 4 3 2 1 on the screen (with COUNT off; COUNT's bars or on-a-note when set). It clicks unless Setup's CLICK is off |
+| Encoders | K6 SELECT, K7 PRESETS, K8 ALGORITHM (the other way round from the FM-1's order), K1..K4 the FM-1's knobs, K5 the master volume |
 | Faders | the levels of tracks 1-4; FADER BANK switches them to tracks 5-8 (the screen says which). A fader takes over a level only once it reaches it, so nothing jumps after a scene, a project or a knob changed it |
 | Pitch wheel | bends the track the keys play by up to 2 semitones, as MIDI pitch bend on its channel does |
 | Mod wheel | the LFO amount of the track the keys play, from none (at rest) to +100 % (CC 1's value 64..127); only while that track's LFO is on, and not on a kit. It takes over the amount as the faders do |
@@ -20,7 +24,7 @@ buttons and knobs work as they do on the FM-1. The SMK adds:
 The faders and the mod wheel act as their CCs would (CC 7, CC 1): recorded into the track's lane while recording,
 and sent out with CC OUT on. The pitch wheel is not recorded or sent.
 
-Not yet: the pedal, KBANK, LEFT and RIGHT do nothing in LOOM-8 yet, and the FM-1's black-key jobs have no control.
+Not yet: the pedal and KBANK do nothing in LOOM-8 yet.
 
 ## What differs from the FM-1
 

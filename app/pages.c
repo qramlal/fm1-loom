@@ -109,13 +109,21 @@ static uint16_t col_mix(uint16_t a, uint16_t b, uint32_t s)   /* a moved s/16 of
  * Engine and Play; the conductor Engine, Play (routing), Sub (Follow) */
 enum { P_ARRANGE, P_SONG, P_STEPS, P_BAR, P_ENGINE, P_PLAY, P_PLAY2, P_SUB, P_OSC2, P_KMOD, P_ENV, P_FILTER, P_ENV2, P_KITF, P_MENV1, P_MENV2, P_CHARACTER, P_INSERT, P_SENDS,
        P_FX1, P_FX2, P_THROWS, P_LFO, P_LFO2, P_PLAYERS, P_PLAYERS2, P_PLAYERS3, P_WEAVE, P_MIX, P_MASTER, P_MASTER2, P_MFILT, P_MASTER3, P_GLFO, P_SETUP,
-       P_STATUS, P_MOD, NPAGES };   /* (P_MOD: the MOD track's one page, SEQ's when it is picked) */
+       P_STATUS, P_MOD,
+#if PLAT_SMK37
+       P_CHORDS, P_CKEY,            /* the SMK-37's CHORD button: the track's chord settings, the key they play in */
+#endif
+       NPAGES };   /* (P_MOD: the MOD track's one page, SEQ's when it is picked) */
 static const char *const PAGE_NAME[NPAGES] = {"Arrange", "Song", "Steps", "Steps 2", "Engine", "Play", "Play 2", "Sub", "Osc 2", "Mod",
                                               "Envelope",
                                               "Filter", "Filter env", "Kit filter", "Mod env 1", "Mod env 2", "Insert 1", "Insert 2", "Sends", "FX I",
                                               "FX II", "Throws", "LFO", "LFO 2", "Players", "Players 2", "Hold", "Weave", "Mix",
                                               "Master EQ", "Master FX", "Master filter", "Master out", "LFO", "Setup",
-                                              "Debug", "Lanes"};
+                                              "Debug", "Lanes"
+#if PLAT_SMK37
+                                              , "Chords", "Key"
+#endif
+                                              };
 static char *s_cat(char *b, const char *s);
 static char *num_s(uint32_t v, char *b);
 static const char *const GLFO_SHAPE[NGS + 1] = {"off", "sine", "triangle", "saw up", "saw down", "square", "random"};
@@ -153,9 +161,21 @@ static void mst_par(uint8_t *par)
     for (int j = 0; j < SL_N; j++)
         par[TP_SLOT[0][j]] = proj.master[MS_SLOT[j]];
 }
+#if PLAT_SMK37
+/* The SMK-37's page buttons (ui.c smk_page_button): PARA (B_EDIT) turns between the sound's Engine pages and its
+ * Envelope pages (B_ENV's group, which no button opens itself there), CHORD (B_ENV) opens the chord pages; their
+ * group's button is B_CHORDPG, no physical button, so the checks that mean ENV's pages (PAGE_BTN[g].btn == B_ENV)
+ * never take the chord pages for theirs. The lights and the header name the button pressed (smk_grp_btn) */
+#define B_CHORDPG NB
+#endif
 static const struct { uint8_t btn, first, n; } PAGE_BTN[] = {
     {B_HOME, P_ARRANGE, 2}, {B_SEQ, P_STEPS, 2}, {B_EDIT, P_ENGINE, 6}, {B_ENV, P_ENV, 6}, {B_FX, P_CHARACTER, 6},
-    {B_LFO, P_LFO, 2}, {B_ARP, P_PLAYERS, 4}, {B_GLO, P_MIX, 8}, {B_SEQ, P_MOD, 1}};   /* (ranges; FX I and FX II
+    {B_LFO, P_LFO, 2}, {B_ARP, P_PLAYERS, 4}, {B_GLO, P_MIX, 8}, {B_SEQ, P_MOD, 1}
+#if PLAT_SMK37
+    , {B_CHORDPG, P_CHORDS, 2}                       /* (the SMK-37's CHORD button: a group of its own, past the
+                                                      * buttons so no FM-1 button's checks take it for theirs) */
+#endif
+    };   /* (ranges; FX I and FX II
                                                      * are GLO's: page_group) */   /* (the last: the MOD track's,
                                                      * page_button) */
 #define NPAGE_BTN (sizeof PAGE_BTN / sizeof PAGE_BTN[0])
@@ -172,6 +192,16 @@ static int page_group(int p)
 static int group_n(int g);                           /* the pages a button has now (the track decides) */
 static const char *const BTN_LABEL[NB] = {"FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE", "ARP", "SEQ",
                                           "PLAY", "REC", "OCT-", "OCT+"};
+#if PLAT_SMK37
+/* the button that opens group g on the SMK-37: lit while its pages show (ui.c leds) */
+static int smk_grp_btn(int g)
+{
+    return PAGE_BTN[g].btn == B_CHORDPG ? B_ENV : PAGE_BTN[g].btn == B_ENV ? B_EDIT : PAGE_BTN[g].btn;
+}
+/* the SMK-37's pads on the performance pages (Arrange and GLO's but the shared LFO, whose keys pick its tracks and
+ * sound): the top row the eight tracks' mutes at the mixer, the bottom row eight scenes (ui.c smk_perf) */
+static int smk_perf_page(int p) { return p == P_ARRANGE || (page_group(p) == G_GLO && p != P_GLFO); }
+#endif
 
 /* the tracks: 1-8, then the aux tracks (the tag's short names, the pages' long ones) */
 static const char *const TRACK_NAME[NALLTRK] = {"T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "COND", "THROW",
@@ -390,6 +420,22 @@ static const char *const MIDI_CC_ROW[8] = {"KNOB 1 CC", "KNOB 2 CC", "KNOB 3 CC"
                                            "KNOB 6 CC", "KNOB 7 CC", "KNOB 8 CC"};
 #if APP_CHORDS
 static const char *orc_list_val(int trk, int w);   /* (orchid.c: an orchid row's value, KEY MODE .. PROGRESSION) */
+#if PLAT_SMK37
+/* a track's chord settings as the chord pages show them (chords.c's bits in rsv[3]: CH_ON 0x02, the layout 2..3,
+ * QUANTIZE 4..5, CH_ORC 0x40), as EDIT's list writes them */
+static int is_drum(int t);
+static int orc_scale_set(void);                  /* (orchid.c: the chord scale, 0 the conductor's) */
+static int chd_on(int t) { return t < NTRK && !is_drum(t) && (proj.trk[t].rsv[3] & 0x02u) != 0; }
+static int chd_orc(int t) { return (proj.trk[t].rsv[3] & 0x40u) != 0; }
+static const char *chd_val(int t, int w)         /* w 1 the layout, 2 QUANTIZE */
+{
+    static const char *const LAY[4] = {"top lock", "top", "side lock", "side"};
+    static const char *const QN[4] = {"basic", "full", "off", "basic"};
+    if (w == 1)
+        return chd_orc(t) ? "orchid" : LAY[proj.trk[t].rsv[3] >> 2 & 3u];
+    return QN[proj.trk[t].rsv[3] >> 4 & 3u];
+}
+#endif
 #endif
 /* the weave's ways (pattern.h WV_*): what this pattern keeps of itself */
 static const char *const WEAVE_NAME[NWV] = {"bars", "steps", "rhythm", "pitch"};
@@ -1245,6 +1291,11 @@ static void draw_header(void)
     char t[40];
     int mh = 0;
     int msg = plat_ms() < ui.msg_until, rec = recording(), ext = seq.ext, ask = ui.ask, cnt = seq.count_in;
+#if PLAT_SMK37
+    if (cnt)                                   /* (the SMK-37: the beats left, 4 3 2 1 in the last bar) */
+        cnt = (cnt - 1) * 4 + 4 - (seq.countin_six ? (seq.countin_six - 1) % 16 / 4 : 0);   /* (countin_six: the
+                                                * sixteenths past, 1..16, a beat's click at 1, 5, 9, 13) */
+#endif
     int pk = BT_PASSKEY();                     /* a pairing's code, waiting to be typed on the phone */
     uint32_t h = hash_u(2166136261u + (uint32_t)(pk + 1) + ((uint32_t)lst.bt << 24), ui.page | (uint32_t)msg << 8 | (uint32_t)ui.dirty << 9 | (uint32_t)rec << 11 |
                                          (uint32_t)ext << 12 | (uint32_t)ask << 14 | (uint32_t)proj.tempo_x10 << 16);
@@ -1333,7 +1384,11 @@ static void draw_header(void)
         cv_round(222, 8, 9, 9, 4, K_REC);
     } else {
         int32_t r = 232, x = 8, py = LARGE ? 3 : 4, ph = LARGE ? 24 : 17;   /* (large type: taller pills, 30 px) */
+#if PLAT_SMK37
+        const char *bn = PAGE_BTN[page_group(ui.page)].btn == B_CHORDPG ? "CHORD" : BTN_LABEL[PAGE_BTN[page_group(ui.page)].btn];
+#else
         const char *bn = BTN_LABEL[PAGE_BTN[page_group(ui.page)].btn];
+#endif
         const char *pn = lst.open && lst.bt ? (lst.bt == 1 ? "Audio devices" : "MIDI devices") : page_name_of(ui.page, sel_trk());
         int32_t w = text_w(&FONT_XS, bn) + 6;
         if (((ui.page >= P_STEPS && ui.page <= P_PLAYERS3) || ui.page == P_WEAVE || ui.page == P_MOD) &&
@@ -2471,6 +2526,26 @@ static void page_knobs(knob_t *k)
     case P_STATUS:
         kv(&k[0], "CORES", proj.one_core ? "one" : "two", 0, 0);
         break;
+#if PLAT_SMK37
+    case P_CHORDS: case P_CKEY: {                    /* the chord pages (ui.c chord_knob): "-" where the layout has
+                                                      * no such setting (quantize: not orchid's; voicing, key mode, the
+                                                      * chord scale: orchid's alone) */
+        const int ct = inst_trk(), on = chd_on(ct), orc = on && chd_orc(ct);
+        if (p == P_CHORDS) {
+            kv(&k[0], "KEYS", is_drum(ct) ? "kit" : on ? "chords" : "notes", on, 1);
+            kv(&k[1], "LAYOUT", on ? chd_val(ct, 1) : "-", 0, 0);
+            kv(&k[2], "QUANT", on && !orc ? chd_val(ct, 2) : "-", 0, 0);
+            kv(&k[3], "VOICING", orc ? orc_list_val(ct, 2) : "-", 0, 0);
+        } else {
+            const uint8_t *g = proj.trk[AUX_BRAIN].par;
+            kname(&k[0], "KEY", NOTE_NAME, g[TP_E2] % 12u, 12);
+            kname(&k[1], "SCALE", BS_NAME, g[TP_E3] % NBS, NBS);
+            kv(&k[2], "MODE", orc ? orc_list_val(ct, 0) : "-", 0, 0);
+            kv(&k[3], "CHORDS", !orc ? "-" : orc_scale_set() ? orc_list_val(ct, 1) : "key's", 0, 0);
+        }
+        break;
+    }
+#endif
     default:                                         /* the sound pages: every knob through tp_info_par */
         if (!is_aux(trk))
             for (int i = 0; i < 4; i++)
@@ -3010,6 +3085,11 @@ static void page_footer(char *t)
     case P_SETUP:
         s_cat(t, "SEL Bluetooth|KEYS play");
         break;
+#if PLAT_SMK37
+    case P_CHORDS: case P_CKEY:
+        s_cat(t, "PRESET progression|KEYS play");
+        break;
+#endif
     case P_MASTER: case P_MFILT: case P_STATUS:
         s_cat(t, "KEYS play");
         break;
@@ -3336,6 +3416,12 @@ static const struct { uint8_t btn; uint64_t pages; const char *title, *l1, *l2; 
      "Turn a knob to set it. Hold SEL and turn to clear."},
     {B_EDIT, PG_SLICES, "Slices", "Press a key or turn PRESETS to choose a slice.",
      "Hold its key and press OCT+ to split it, OCT- to merge it back."},
+#if PLAT_SMK37
+    {B_EDIT, PG_ANY, "Engine", "Press PARA for the engine, again for the envelopes and filter.",
+     "Press < or > for the next page. PRESET: the next sound."},
+    {B_ENV, PG_ANY, "Chords", "The chords the keys play and the key they play in.",
+     "KNOB 1 turns chords on. Press < or > for the Key page."},
+#endif
     {B_EDIT, PG_ANY, "Engine", "Press PRESET for the next sound.",
      "Hold EDIT to play the keys. Turn ALGORITHM to change the engine."},
     {B_ENV, PG(P_MENV1) | PG(P_MENV2), "Mod env", "Moves one setting of the sound from the start of each note.",
@@ -7518,6 +7604,37 @@ static void setup_row(int32_t y, const char *name, const char *val)
     cv_text(12, y, f, name, K_DIM);
     text_r(228, y, f, val, K_TEXT);
 }
+#if PLAT_SMK37
+/* the SMK-37's chord pages (CHORD): the keys' track's chord settings, every one in a row, and the key they play in
+ * (the conductor's). Its knobs: page_knobs; turned: ui.c chord_knob */
+static void draw_chords(void)
+{
+    const int t = inst_trk(), on = chd_on(t), orc = on && chd_orc(t);
+    const uint8_t *g = proj.trk[AUX_BRAIN].par;
+    char kt[24];
+    uint32_t h = hash_u(hash_u(2166136261u, 0xC40D0u + (uint32_t)ui.page),
+                        (uint32_t)t | (uint32_t)proj.trk[t].rsv[3] << 8 | (uint32_t)(g[TP_E2] % 12u) << 16 |
+                        (uint32_t)(g[TP_E3] % NBS) << 20 | (uint32_t)proj.rsv[9] << 24);
+    if (!begin_main(h))
+        return;
+    s_cat(s_cat(s_cat(kt, NOTE_NAME[g[TP_E2] % 12u]), " "), BS_NAME[g[TP_E3] % NBS]);
+    setup_row(2, "track", TRACK_NAME[t]);
+    setup_row(16, "keys", is_drum(t) ? "a kit: its sounds" : on ? "chords" : "notes (KNOB 1: chords)");
+    if (on) {
+        setup_row(30, "layout", chd_val(t, 1));
+        if (!orc)
+            setup_row(44, "quantize", chd_val(t, 2));
+        else {
+            setup_row(44, "voicing", orc_list_val(t, 2));
+            setup_row(58, "key mode", orc_list_val(t, 0));
+            setup_row(72, "chord scale", orc_list_val(t, 1));
+            setup_row(86, "progression", orc_list_val(t, 3));
+        }
+    }
+    setup_row(100, "key", kt);
+    main_blit();
+}
+#endif
 /* the shared LFO: its shape across a cycle, a dot where it is now; the tracks it moves, lit */
 static void draw_glfo(void)
 {
@@ -8068,6 +8185,9 @@ static void draw_main(int trk)
     case P_MASTER2: draw_slot(P_MASTER2); break;
     case P_GLFO: draw_glfo(); break;
     case P_SETUP: draw_setup(); break;
+#if PLAT_SMK37
+    case P_CHORDS: case P_CKEY: draw_chords(); break;
+#endif
     default: draw_status(); break;
     }
 }
