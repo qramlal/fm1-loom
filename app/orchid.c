@@ -336,6 +336,12 @@ static void orc_root(int k, int note, int on, int vel, int srec)
     orc_out(srec, vel);
     if (nm[0])
         say("CHORD", nm);
+#if PLAT_SMK37
+    if (nm[0]) {
+        chd_now[0] = 0;
+        s_cat(chd_now, nm);                      /* (the Chords page shows it: pages.c draw_chords) */
+    }
+#endif
 }
 /* every root let go, HOLD and the latch kept */
 static void orc_release(void)

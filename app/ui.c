@@ -1894,7 +1894,10 @@ static volatile uint8_t smk_kfm1;             /* (main loop -> tick) the selecte
                                                * middle 27 keys are the FM-1's keys again, the chord buttons and
                                                * roots as on the FM-1, and the outer ten silent; 2 its layout is
                                                * orchid (orchid.c): every key a root, to the main loop alone */
-#define SMK_KORC 0x8000u                      /* smk_kon: an orchid root (the main loop's orc_root plays it) */
+static volatile uint8_t smk_khold;            /* (main loop -> tick) the chord layout is top / top lock: its HOLD
+                                               * (the FM-1's last black key, F#5) is on A#5 as well */
+#define SMK_K_HOLD2 34                        /* A#5: C3 + 34 */
+#define SMK_KORC 0x8000u                     /* smk_kon: an orchid root (the main loop's orc_root plays it) */
 static void smk_keybed_tick(void)
 {
     static uint64_t was;
@@ -1944,6 +1947,9 @@ void app_tick(void)
 #if PLAT_SMK37
     uint32_t now = smk_pad_keys() | (smk_kfm1 == 1 ? plat_keys() : 0u), ch;   /* (the FM-1's keys: the pads; the
                                               * keybed's middle 27 too while the track plays chords) */
+    if (smk_khold && (plat_keys37() >> SMK_K_HOLD2 & 1u))   /* (the top layouts: A#5, the keybed's last black key,
+                                              * is HOLD too, as F#5 is: the FM-1's last black key) */
+        now |= 1u << BLACK_K[10];
     smk_keybed_tick();
 #else
     uint32_t now = plat_keys(), ch;
@@ -5412,6 +5418,41 @@ static void smk_arrow(int d)
     }
     page_turn(d);
 }
+/* The SMK-37's pitch wheel as a scroll wheel (the user, 2026-12-11): while a list is open (SCALE) it moves its rows,
+ * up the list as it is pushed up; on CHORD's Key page it steps the scale (the conductor's). One step as it leaves the
+ * middle, then steps again while held, faster the further it is pushed. Meanwhile it bends nothing (engine.c
+ * eng_wheel_nav), until it is back at rest */
+static void smk_wheel_nav(void)
+{
+    static uint32_t next;                        /* (the next step's time; 0: none yet this push) */
+    const int nav = (lst.open || ui.page == P_CKEY) && !ui.ask;
+    const int w = plat_wheel(PLAT_WHEEL_PITCH), a = w < 0 ? -w : w;
+    const uint32_t now = plat_ms();
+    if (!nav) {
+        if (a < 600)
+            eng_wheel_nav = 0;                   /* (back to bending once it is at rest) */
+        next = 0;
+        return;
+    }
+    eng_wheel_nav = 1;
+    if (a < 1500) {                              /* (at rest, or nearly) */
+        next = 0;
+        return;
+    }
+    if (next && (int32_t)(now - next) < 0)
+        return;
+    sp_in_t = now;
+    ui.card = 0;
+    if (lst.open)
+        list_move(w > 0 ? -1 : 1);
+    else {
+        const int s = proj.trk[AUX_BRAIN].par[TP_E3] % NBS;
+        set_tp(AUX_BRAIN, TP_E3, (s + (w > 0 ? 1 : -1) + NBS) % NBS);
+        say("SCALE", BS_NAME[proj.trk[AUX_BRAIN].par[TP_E3] % NBS]);
+    }
+    next = now + (next ? 260u - (uint32_t)(a - 1500) * 210u / 6692u : 380u);   /* (first: a pause; then 260 ms at the
+                                                  * edge of the dead zone down to 50 ms pushed all the way) */
+}
 /* OCTAVE -/+ on a performance page: the bank of 8 scenes on the pads' bottom row (as the FM-1's OCTAVE puts scenes
  * 1-16 or 17-32 on Arrange's white keys) */
 static void smk_scene_bank(int d)
@@ -5689,6 +5730,24 @@ static void leds(void)
                 if (playing() && s == ph)
                     k |= 1u << WHITE_K[i];
             }
+#if PLAT_SMK37
+            if (steps_page(ui.page) && !is_drum(trk)) {   /* the SMK-37's pads: the steps a note lasts over after its own
+                                                  * (its length, as the screen's bars: step_cover), dim; round from
+                                                  * the pattern's end to its start */
+                int plen = tp_len(tp) < 1 ? 1 : tp_len(tp) > NSTEP ? NSTEP : tp_len(tp), b0 = ui.bar * 16;
+                for (int s0 = 0; s0 < plen; s0++) {
+                    const step_t *st = pat_st(&pats, tp, s0);
+                    int c = step_cover(st);
+                    if (step_empty(st) || c < 2)
+                        continue;
+                    for (int j = 1; j < (c > plen ? plen : c); j++) {
+                        int w = (s0 + j) % plen - b0;
+                        if (w >= 0 && w < 16)
+                            dim |= 1u << WHITE_K[w];
+                    }
+                }
+            }
+#endif
             if (is_drum(trk))
                 k |= 1u << BLACK_K[ui.dsound % 11];
             k |= ui.keys;
@@ -6574,11 +6633,13 @@ void ui_frame(void)
     eng_midi_trk = (uint8_t)inst_trk();          /* channels 12-16's track, for midi_track() in the interrupt */
 #if PLAT_SMK37
     smk_perf = (uint8_t)(smk_perf_page(ui.page) && !lst.open && !home_held());   /* (the pads: smk_pad_keys) */
-    smk_kfm1 = (uint8_t)(chords_on(sel_trk()) ? 1 + chords_orc(sel_trk()) : 0);   /* (the keybed as the FM-1's keys for chords: smk_keybed_tick) */
+    smk_kfm1 = (uint8_t)(chords_on(sel_trk()) ? 1 + chords_orc(sel_trk()) : 0);
+    smk_khold = (uint8_t)(smk_kfm1 == 1 && chords_alg(sel_trk()) < 2);   /* (LAYOUT: 0 top lock, 1 top, 2-3 side) */   /* (the keybed as the FM-1's keys for chords: smk_keybed_tick) */
 #endif
     cc_in_drain();                               /* MIDI in: the CC map, the scenes (midicc.c) */
 #if PLAT_SMK37
     smk_analog();                                /* the faders, the mod wheel (midicc.c) */
+    smk_wheel_nav();                             /* the pitch wheel in a list or on the Key page */
 #endif
     sl_tick();                                   /* (a Program Change may have taken the Slices page away) */
     if (seq.rec && playing() && steps_page(ui.page) && is_seqt(sel_trk()) && !ui.held &&

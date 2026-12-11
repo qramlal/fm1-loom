@@ -15,6 +15,32 @@ wait 40
 tap LEFT
 wait 40
 expect bar 1
+# the pitch wheel in a list (SCALE): it scrolls the rows, bends nothing
+tap SEL
+wait 60
+expect listopen 1
+wheel pitch -8000
+wait 300
+wheel pitch 0
+wait 100
+expect bend1 0
+tap SEL
+wait 60
+# a synth's note held over steps: the pads after it lit dim (step 1, length 4 steps)
+track 3
+wait 60
+pad 0 down 100
+wait 30
+pad 0 up
+wait 60
+pad 0 down 100
+wait 60
+turn K2 12
+wait 60
+pad 0 up
+wait 100
+padleds
+shot smk_tails.png
 # PARA (EDIT): Engine, again the envelopes, again Engine; < and > turn the pages of either
 track 3
 wait 60
@@ -41,6 +67,22 @@ expect chordson 0
 turn K1 1
 wait 40
 expect chordson 1
+# top lock (the default layout): HOLD is F#5, the FM-1's last black key, and A#5 too (the keybed's last)
+key37 34 down 100
+wait 40
+key37 34 up
+wait 60
+expect chordhold 1
+key37 12 down 100
+wait 40
+key37 12 up
+wait 60
+shot smk_chords_top.png
+key37 30 down 100
+wait 40
+key37 30 up
+wait 60
+expect chordhold 0
 turn K2 4
 wait 40
 expect chordorc 1
@@ -54,6 +96,13 @@ expect ckey 2
 turn K2 1
 wait 40
 expect cscale 1
+# the pitch wheel on the Key page: a scale a push (more while held); it bends nothing meanwhile
+wheel pitch 8000
+wait 120
+expect cscale 2
+expect bend3 0
+wheel pitch 0
+wait 200
 shot smk_key.png
 tap LEFT
 wait 40

@@ -423,8 +423,12 @@ static const char *orc_list_val(int trk, int w);   /* (orchid.c: an orchid row's
 #if PLAT_SMK37
 /* a track's chord settings as the chord pages show them (chords.c's bits in rsv[3]: CH_ON 0x02, the layout 2..3,
  * QUANTIZE 4..5, CH_ORC 0x40), as EDIT's list writes them */
+static char chd_now[16];                        /* the chord played last, as its message named it (chords.c chords_apply,
+                                                 * orchid.c): the Chords page shows it */
+static uint16_t chd_btns;                       /* the chord buttons in effect (held or locked: cf_chord's out.buttons) */
+static uint8_t chd_hold;                        /* HOLD on (the top layouts) */
 static int is_drum(int t);
-static int orc_scale_set(void);                  /* (orchid.c: the chord scale, 0 the conductor's) */
+static int orc_scale_set(void);                 /* (orchid.c: the chord scale, 0 the conductor's) */
 static int chd_on(int t) { return t < NTRK && !is_drum(t) && (proj.trk[t].rsv[3] & 0x02u) != 0; }
 static int chd_orc(int t) { return (proj.trk[t].rsv[3] & 0x40u) != 0; }
 static const char *chd_val(int t, int w)         /* w 1 the layout, 2 QUANTIZE */
@@ -7615,23 +7619,46 @@ static void draw_chords(void)
     uint32_t h = hash_u(hash_u(2166136261u, 0xC40D0u + (uint32_t)ui.page),
                         (uint32_t)t | (uint32_t)proj.trk[t].rsv[3] << 8 | (uint32_t)(g[TP_E2] % 12u) << 16 |
                         (uint32_t)(g[TP_E3] % NBS) << 20 | (uint32_t)proj.rsv[9] << 24);
+    h = hash_u(hash_s(h, chd_now), (uint32_t)chd_btns | (uint32_t)chd_hold << 16);
     if (!begin_main(h))
         return;
     s_cat(s_cat(s_cat(kt, NOTE_NAME[g[TP_E2] % 12u]), " "), BS_NAME[g[TP_E3] % NBS]);
     setup_row(2, "track", TRACK_NAME[t]);
-    setup_row(16, "keys", is_drum(t) ? "a kit: its sounds" : on ? "chords" : "notes (KNOB 1: chords)");
-    if (on) {
-        setup_row(30, "layout", chd_val(t, 1));
-        if (!orc)
-            setup_row(44, "quantize", chd_val(t, 2));
-        else {
-            setup_row(44, "voicing", orc_list_val(t, 2));
-            setup_row(58, "key mode", orc_list_val(t, 0));
-            setup_row(72, "chord scale", orc_list_val(t, 1));
-            setup_row(86, "progression", orc_list_val(t, 3));
+    if (!on) {
+        setup_row(16, "keys", is_drum(t) ? "a kit: its sounds" : "notes (KNOB 1: chords)");
+        setup_row(30, "key", kt);
+    } else if (orc) {
+        setup_row(16, "layout", chd_val(t, 1));
+        setup_row(30, "voicing", orc_list_val(t, 2));
+        setup_row(44, "key mode", orc_list_val(t, 0));
+        setup_row(58, "chord scale", orc_list_val(t, 1));
+        setup_row(72, "progression", orc_list_val(t, 3));
+        setup_row(86, "key", kt);
+        setup_row(100, "chord", chd_now[0] ? chd_now : "-");
+    } else {                                     /* the top and side layouts: the chord buttons on the keys, lit while
+                                                  * they count (held, or locked), the key under each */
+        static const char *const TOPN[11] = {"M6", "M7", "M9", "s2", "s4", "m6", "m7", "m9", "M", "m", "H"};
+        static const char *const SIDN[7] = {"M", "m", "dim", "s2", "s4", "7", "9"};
+        static const char *const SIDK[7] = {"F#3", "G#3", "A#3", "F3", "G3", "A3", "B3"};
+        const int top = ((proj.trk[t].rsv[3] >> 2) & 3u) < 2, n = top ? 11 : 7, bw = top ? 19 : 30;
+        setup_row(16, "layout", chd_val(t, 1));
+        setup_row(30, "quantize", chd_val(t, 2));
+        setup_row(44, "key", kt);
+        setup_row(58, "chord", chd_now[0] ? chd_now : "-");
+        for (int i = 0; i < n; i++) {
+            const int32_t x = 6 + i * (bw + 2), y = 78;
+            const int lit = top && i == 10 ? chd_hold : chd_btns >> i & 1u;
+            if (lit)
+                cv_round(x, y, bw, 16, 3, K_NOW);
+            else
+                cv_frame(x, y, bw, 16, 3, K_LINE, K_BG);
+            text_c(x + bw / 2, y + 2, &FONT_XS, top ? TOPN[i] : SIDN[i], lit ? K_BG : K_TEXT);
+            if (!top)                            /* (the side layout's 7: the key under each) */
+                text_c(x + bw / 2, y + 19, &FONT_XS, SIDK[i], K_DIM);
         }
+        if (top)                                 /* (the top layouts' 11: the black keys in order, one line) */
+            text_c(120, 97, &FONT_XS, "black keys F#3 to F#5  /  H: HOLD, also A#5", K_DIM);
     }
-    setup_row(100, "key", kt);
     main_blit();
 }
 #endif

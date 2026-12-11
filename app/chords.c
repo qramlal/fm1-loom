@@ -98,6 +98,10 @@ static void chords_apply(int srec)
         cf_key_spell(chs.cfg.tonic, chs.cfg.scale, &sp);
         cf_chord_name(o->root_pc, o->mask, o->bass_pc, &sp, nm);
         say("CHORD", nm);
+#if PLAT_SMK37
+        chd_now[0] = 0;
+        s_cat(chd_now, nm);                      /* (the Chords page shows it: pages.c draw_chords) */
+#endif
     }
 }
 static void chords_set(int trk, int what, int d);
@@ -134,6 +138,10 @@ static void chords_frame(void)
     int t = sel_trk();
     cf_chord_cfg_t g;
     static uint8_t orcm;                 /* (the layout was orchid: a change of layout lets everything go too) */
+#if PLAT_SMK37
+    chd_btns = chs_trk >= 0 ? chs.out.buttons : 0;   /* (the Chords page's buttons lit: pages.c draw_chords) */
+    chd_hold = (uint8_t)(chs_trk >= 0 && chs.out.hold);
+#endif
     if (!chords_on(t))
         t = -1;
     if (t != chs_trk || (t >= 0 && chords_orc(t) != orcm)) {

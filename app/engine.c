@@ -981,7 +981,10 @@ static void perf_tick(uint32_t n)
 }
 
 /* ---------------------------------------------------------------- MIDI in --- */
-volatile uint8_t eng_midi_trk;                      /* the unset channels' track (the main loop's inst_trk(), set once a
+#if PLAT_SMK37
+volatile uint8_t eng_wheel_nav;                     /* (main loop) the pitch wheel scrolls, not bends (ui.c smk_wheel_nav) */
+#endif
+volatile uint8_t eng_midi_trk;                    /* the unset channels' track (the main loop's inst_trk(), set once a
                                                     * frame before cc_in_drain): the keys' instrument, not trk_sel */
 int engine_ch_tracks(int ch)                        /* the tracks a channel plays (bit t): those set to it; else none
                                                     * on FX I's, FX II's and the master's (9, 10, 11); else the one
@@ -1091,7 +1094,8 @@ static void drain(void)
                                                      * track left while bent is let go */
         static int16_t bent;
         static uint8_t bt;
-        int c = plat_wheel(PLAT_WHEEL_PITCH) * 200 / 8192, t = eng_midi_trk % NTRK;
+        int c = eng_wheel_nav ? 0 : plat_wheel(PLAT_WHEEL_PITCH) * 200 / 8192, t = eng_midi_trk % NTRK;   /* (nav:
+                                                     * the wheel scrolls a list or the scales, ui.c smk_wheel_nav) */
         if (t != bt && bent) {
             bend_c[bt] = 0;
             bent = 0;
