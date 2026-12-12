@@ -1896,6 +1896,9 @@ static volatile uint8_t smk_kfm1;             /* (main loop -> tick) the selecte
                                                * orchid (orchid.c): every key a root, to the main loop alone */
 static volatile uint8_t smk_khold;            /* (main loop -> tick) the chord layout is top / top lock: its HOLD
                                                * (the FM-1's last black key, F#5) is on A#5 as well */
+static volatile uint32_t smk_kbed;            /* (tick -> main loop) the FM-1 keys down from the keybed (chords, smk_kfm1
+                                               * 1), not from a pad: they play, never a page's tiles (the steps: the
+                                               * pads' alone; the user, 2026-12-12) */
 #define SMK_K_HOLD2 34                        /* A#5: C3 + 34 */
 #define SMK_KORC 0x8000u                     /* smk_kon: an orchid root (the main loop's orc_root plays it) */
 static void smk_keybed_tick(void)
@@ -1945,11 +1948,13 @@ void app_tick(void)
 {
     static uint32_t was;
 #if PLAT_SMK37
-    uint32_t now = smk_pad_keys() | (smk_kfm1 == 1 ? plat_keys() : 0u), ch;   /* (the FM-1's keys: the pads; the
-                                              * keybed's middle 27 too while the track plays chords) */
+    uint32_t pads = smk_pad_keys(), kb = smk_kfm1 == 1 ? plat_keys() : 0u, now, ch;   /* (the FM-1's keys: the
+                                              * pads; the keybed's middle 27 too while the track plays chords) */
     if (smk_khold && (plat_keys37() >> SMK_K_HOLD2 & 1u))   /* (the top layouts: A#5, the keybed's last black key,
                                               * is HOLD too, as F#5 is: the FM-1's last black key) */
-        now |= 1u << BLACK_K[10];
+        kb |= 1u << BLACK_K[10];
+    smk_kbed = kb & ~pads;                       /* (the keybed's only play: key_down; a pad on the same key is the pad) */
+    now = pads | kb;
     smk_keybed_tick();
 #else
     uint32_t now = plat_keys(), ch;
@@ -2020,6 +2025,10 @@ static void key_down(int k)
     if (home_held())                             /* (HOME shifts the knobs and buttons, not the keys) */
         return;
 #if PLAT_SMK37
+    if (smk_kbed >> k & 1u) {                    /* the keybed (chords): it plays, on every page; the pads place steps */
+        keyboard_down(k);
+        return;
+    }
     if (smk_perf_page(p)) {                      /* the SMK-37's performance pads (smk_pad_keys): Arrange and GLO's */
         if (b >= 0 && b < NTRK) {                /* the top row: a track's mute at the mixer, as Mix's black keys
                                                   * (key_up: a tap mutes or unmutes, a double tap keeps a solo;

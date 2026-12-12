@@ -75,5 +75,5 @@ Bluetooth pairing and stock resources are never touched, so they come back as th
 
 ## Status
 
-Not yet run on a unit: fm1-base's SMK-37 layer is itself not confirmed on hardware (it follows Melodee's SMK port,
-which runs on an Elite). The packages build with every check passing, and the simulator runs the SMK build.
+Runs on a unit: LOOM-8 and fm1-base's SMK-37 layer run on an SMK-37 Pro (since 2026-12-11), and each build is
+tested there as well as in the simulator. Back up the whole flash before a first install all the same.

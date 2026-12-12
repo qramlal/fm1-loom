@@ -143,6 +143,23 @@ expect noteat 3 1 1 2 52
 expect noteat 3 1 1 3 55
 expect note 3 1 2 50
 shot chords_steprec.png
+# Steps on a chord track: the keybed plays, never places a step; the pads place them (the user, 2026-12-12)
+tap SEQ
+wait 100
+expect page Steps
+key 14 down
+wait 50
+expect chordn 1
+key 14 up
+wait 50
+expect note 3 1 9 0
+pad 8 down 100
+wait 30
+pad 8 up
+wait 60
+expect noteat 3 1 9 1 55
+tap HOME
+wait 100
 # kept over a restart
 tap SAVE
 wait 100
