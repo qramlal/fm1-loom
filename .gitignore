@@ -7,3 +7,4 @@ __pycache__/
 /.claude/skills/felucca-to-mpl/SKILL.md
 /.serena/.gitignore
 /.serena/project.yml
+midi_out.txt
